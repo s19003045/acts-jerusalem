@@ -30,7 +30,7 @@ export const FLATS = [
 export const PIT = [10, 24, 70, 84.6, 1.2]; // 水池挖下去的地方
 export function land(x, z) {
   let y = raw(x, z);
-  for (const [x0, x1, z0, z1, h, s] of FLATS) { const d = Math.hypot(Math.max(x0 - x, 0, x - x1), Math.max(z0 - z, 0, z - z1)); if (d < s) y = lerp(y, h, 1 - smooth(0, s, d)); }
+  for (let i = 0; i < FLATS.length; i++) { const f = FLATS[i], s = f[5], dx = x < f[0] ? f[0] - x : x > f[1] ? x - f[1] : 0, dz = z < f[2] ? f[2] - z : z > f[3] ? z - f[3] : 0; if (dx >= s || dz >= s) continue; const d = Math.sqrt(dx * dx + dz * dz); if (d < s) y = lerp(y, f[4], 1 - smooth(0, s, d)); }
   if (x > MOUNT.x0 + 1 && x < MOUNT.x1 - 1 && z > MOUNT.z0 + 1 && z < MOUNT.z1 - 1) y = Math.min(y, 9);
   if (x > PIT[0] && x < PIT[1] && z > PIT[2] && z < PIT[3]) y = PIT[4];
   return y;
@@ -50,7 +50,7 @@ export const STREETS = {
 };
 export function lineAt(p, d) { let i = 1, L = 0; for (; i < p.length; i++) { const s = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); if (d <= L + s || i === p.length - 1) { const k = clamp((d - L) / s); return { x: lerp(p[i - 1][0], p[i][0], k), z: lerp(p[i - 1][1], p[i][1], k), yaw: Math.atan2(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]) }; } L += s; } }
 export const lineLen = (p) => p.reduce((s, a, i) => (i ? s + Math.hypot(a[0] - p[i - 1][0], a[1] - p[i - 1][1]) : 0), 0);
-export function toLine(p, x, z) { let best = 1e9; for (let i = 1; i < p.length; i++) { const [ax, az] = p[i - 1], [bx, bz] = p[i], dx = bx - ax, dz = bz - az, t = clamp(((x - ax) * dx + (z - az) * dz) / (dx * dx + dz * dz || 1)); best = Math.min(best, Math.hypot(x - ax - dx * t, z - az - dz * t)); } return best; }
+export function toLine(p, x, z) { let best = 1e18, a = p[0]; for (let i = 1; i < p.length; i++) { const b = p[i], ax = x - a[0], az = z - a[1], dx = b[0] - a[0], dz = b[1] - a[1], t = clamp((ax * dx + az * dz) / (dx * dx + dz * dz || 1)), ex = ax - dx * t, ez = az - dz * t, d = ex * ex + ez * ez; if (d < best) best = d; a = b; } return Math.sqrt(best); } // 開場要算幾十萬次，所以不拆陣列
 
 // ---- 城牆。第三道城牆是西元 41 年以後才開始蓋的，所以沒有 ----
 export const WALLS = [
