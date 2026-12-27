@@ -288,7 +288,9 @@ export const SCENES = [
       ['eli', '這盞是地震那天。這盞，是阿嬤拿到籃子那天。', { mood: 'happy', cam: [[-14.9, 9.5, 52], 1.75, 0.4, 3], do: { eli: ['kneel', { L: 'point', p: [-14.2, 9.2, 52], look: [-14.2, 9.2, 52], mood: 'happy' }], hana: ['kneel', { L: 'lap', R: 'lap', look: 'eli' }] } }],
       ['dora', '可是，油會用完的。', { mood: 'calm', cam: ['dora', 1.2, 0.1, 2.8], d: 0.6 }],
       ['eli', '那我們明天再加！', { mood: 'laugh', cam: [[-15.4, 9.6, 52.2], 1.35, 0.14, 3], d: 1, do: { eli: ['kneel', { yaw: -1.8, L: 'open', R: 'open', look: 'dora', mood: 'laugh' }], dora: ['sit', { L: 'clap', R: 'clap', mood: 'laugh' }] } }],
-      [null, '後來的日子，沒有比較容易。可是燈一盞一盞地傳下去，傳得比我走過的路還要遠。', { cam: [[-14.8, 9.6, 51.6], -0.75, 0.16, 7], pan: 5, d: 1.4 }],
+      // 大家圍著燈唱歌：先聽歌，旁白再輕輕進來，唱到鏡頭升上夜空
+      [null, '大家圍著燈，唱起歌來。', { cam: [[-15.8, 9.22, 51.6], 1.38, 0.26, 6.5], pan: 3, d: 2.6, fx: ['song', 21, 0.6], do: { ...all(['peter', 'john', 'rivka', 'jona', 'stephen', 'barnabas', 'sami', 'healed', 'widow2', 'dora'], (id, i) => ['sit', { sing: 1, mood: i % 3 ? 'smile' : 'happy', look: [-12.6, 10.4, 51.6], L: 'lap', R: 'lap' }]), eli: ['kneel', { yaw: 1.7, sing: 1, mood: 'happy', look: [-12.6, 10.2, 51.6], L: 'lap', R: 'lap' }], hana: ['kneel', { sing: 1, mood: 'smile', look: [-12.6, 10.2, 51.6], L: 'lap', R: 'lap' }] } }],
+      [null, '後來的日子，沒有比較容易。可是燈一盞一盞地傳下去，傳得比我走過的路還要遠。', { cam: [[-14.8, 9.6, 51.6], -0.75, 0.16, 7], cut: true, d: 1.4 }],
       ['v', '主將得救的人天天加給他們。', { ref: '徒 2:47', cam: [[10, 14, 10], -0.35, 0.5, 130], pan: 11, hour: 20.6, d: 6, big: true }],
       [null, '那你呢？今天，你想為誰點一盞燈？', { d: 3.4, big: true }],
     ] },
