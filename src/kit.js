@@ -26,6 +26,22 @@ export const AIR = { rim: { value: new THREE.Color('#ffcf8a') }, rimK: { value: 
 // 走進去的時候，貼到眼前的人會化開，不會整張臉塞滿畫面
 const MELT = (d) => `if (uNear > 0.5) { float q = ${d}; if (q < 0.7 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > smoothstep(0.4, 0.68, q)) discard; }`;
 const GRAIN = (() => { const n = 32, d = new Uint8Array(n ** 3); let q = 7; for (let i = 0; i < d.length; i++) { q = (Math.imul(q, 1664525) + 1013904223) >>> 0; d[i] = q >>> 24; } const t = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RedFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return { value: t }; })();
+// 影子的邊緣要查 16 次才柔和，但大部分地方整片亮或整片暗：先查四角和中間 6 次，都一樣就不用再查
+{ const C = THREE.ShaderChunk, K = 'shadowmap_pars_fragment', S = C[K], a = 'uv -= f * texelSize;', i = S.indexOf(a) + a.length, j = S.indexOf('#elif defined( SHADOWMAP_TYPE_VSM )'), q = ([x, y]) => `texture2DCompare( shadowMap, uv + vec2( ${x}.0, ${y}.0 ) * texelSize, shadowCoord.z )`;
+  if (i > a.length && j > i) C[K] = `${S.slice(0, i)}\n float six = ${[[-1, -1], [2, -1], [-1, 2], [2, 2], [0, 0], [1, 1]].map(q).join(' + ')};\n if (six < 0.5) shadow = 0.0; else if (six < 5.5) {\n${S.slice(i, j)}\n }\n${S.slice(j)}`;
+  // 燈火：算法和 three.js 的卡通材質一樣，只是沒點亮的、照不到的直接跳過。背對太陽的面本來就是暗的，不用查影子
+  const L = 'lights_fragment_begin', T = C[L], p = T.indexOf('#if ( NUM_POINT_LIGHTS > 0 )'), z = T.indexOf('#if ( NUM_SPOT_LIGHTS > 0 )'); C[L] = `${T.slice(0, p)}
+  #if defined( TOON ) && defined( USE_GRADIENTMAP ) && NUM_POINT_LIGHTS > 0
+  { vec3 sum = vec3(0.0); for (int i = 0; i < NUM_POINT_LIGHTS; i++) { vec3 v = pointLights[i].position - geometryPosition, lc = pointLights[i].color; float d2 = dot(v, v) + 1e-5, k = pointLights[i].distance, x = d2 / (k * k); if (x < 1.0 && lc.r > 0.0) { float w = 1.0 - x * x; sum += lc * (min(pow(d2, -0.5 * pointLights[i].decay), 100.0) * w * w * texture2D(gradientMap, vec2(dot(geometryNormal, v) * inversesqrt(d2) * 0.5 + 0.5, 0.0)).r); } }
+    reflectedLight.directDiffuse += sum * RECIPROCAL_PI * material.diffuseColor; }
+  #else
+${T.slice(p, z)}
+  #endif
+${T.slice(z).replace(/directLight\.color \*= \( directLight\.visible && receiveShadow \) \? (getShadow\( directionalShadowMap[^;]*\)) : 1\.0;/, `#ifdef TOON
+    if ( receiveShadow && dot( geometryNormal, directLight.direction ) > -0.17 ) directLight.color *= $1;
+    #else
+    $&
+    #endif`)}`; }
 const NOISE = `
   float h31(vec3 p){ p = fract(p * 0.1031); p += dot(p, p.zyx + 31.32); return fract((p.x + p.y) * p.z); }
   // 先算好的 32×32×32 顆粒，查一次就好；每個點自己算八次雜湊太慢
