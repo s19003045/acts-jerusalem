@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>天天同心｜使徒行傳 2–6 章，耶路撒冷的一個星期</title>
+  <meta name="description" content="走進第一世紀的耶路撒冷，跟九歲的以利一起過一個星期：五旬節的風與火、美門口跳起來的人、牢裡的一晚、阿嬤空空的籃子，和屋頂上的七盞燈。">
+  <meta name="theme-color" content="#fbf9f4">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23233e38'/%3E%3Cpath d='M12 38c0 9 8 14 19 14 9 0 15-4 17-10l6-4c1-2-1-4-3-3l-5 2c-4-5-9-7-15-7-11 0-19 3-19 8z' fill='%23d9a86c'/%3E%3Cpath d='M50 34c-5-4-4-9 0-15 4 6 5 11 0 15z' fill='%23ffcf6b'/%3E%3C/svg%3E">
+</head>
+<body class="loading">
+  <canvas id="scene" tabindex="0" aria-label="第一世紀耶路撒冷的 3D 場景。拖曳可以轉一整圈，滾輪或雙指可以拉近拉遠，點人可以看介紹。"></canvas>
+  <div id="pins" class="ui"></div>
+  <div id="mark" hidden aria-hidden="true"><i></i><i></i><i></i></div>
+  <div id="chat" hidden role="status"></div>
+
+  <header id="top" class="ui">
+    <h1>天天同心<small id="sub">使徒行傳 2–6 章，耶路撒冷的一個星期</small></h1>
+    <nav aria-label="設定">
+      <button id="b-time" title="白天／晚上（N）"><svg viewBox="0 0 24 24" class="i-sun"><circle cx="12" cy="12" r="4.4"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.3 5.3l1.9 1.9M16.8 16.8l1.9 1.9M5.3 18.7l1.9-1.9M16.8 7.2l1.9-1.9"/></svg><svg viewBox="0 0 24 24" class="i-moon"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z"/></svg><span></span></button>
+      <button id="b-sound" title="聲音（M）" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9.6v4.8h3.4L12 18.6V5.4L7.4 9.6z"/><path class="w" d="M15 9.2a4 4 0 0 1 0 5.6M17.6 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="x" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg><span>聲音</span></button>
+      <button id="b-voice" title="把台詞唸出來（R）" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 5.5h16v10.6H11l-4.4 3.6v-3.6H4z"/><path d="M8.4 9.6h7.2M8.4 12.4h4.6"/></svg><span>朗讀</span></button>
+      <button id="b-book" title="哪些是真的，哪些是想像"><svg viewBox="0 0 24 24"><path d="M12 6.4C10 4.8 7 4.4 3.6 4.8v13c3.4-.4 6.4 0 8.4 1.6 2-1.6 5-2 8.4-1.6v-13C17 4.4 14 4.8 12 6.4zM12 6.4v13"/></svg><span>考據</span></button>
+      <button id="b-hide" title="只看畫面（H）"><svg viewBox="0 0 24 24"><path d="M2.8 12S6.2 5.8 12 5.8 21.2 12 21.2 12 17.8 18.2 12 18.2 2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.8"/></svg><span>只看畫面</span></button>
+    </nav>
+  </header>
+
+  <footer id="dock" class="ui">
+    <div id="week" role="group" aria-label="一個星期"></div>
+    <div id="row">
+      <div id="views" role="group" aria-label="從哪裡看"><button data-v="sky">高空</button><button data-v="street">街區</button><button data-v="yard">近看</button><button data-v="walk">走進去</button></div>
+      <div id="plays"><button data-p="0"><b></b><span></span></button><button data-p="1"><b></b><span></span></button></div>
+    </div>
+  </footer>
+
+  <section id="story" aria-label="故事" hidden>
+    <div id="cap" aria-live="polite"><p class="who"><b></b><i></i></p><p class="say"></p></div>
+    <div id="ctl"><div id="bar" role="slider" tabindex="0" aria-label="播放進度" aria-valuemin="0" aria-valuemax="100"><i></i></div><button id="s-prev" aria-label="上一句"><svg viewBox="0 0 24 24"><path d="M18 5.5v13L8.5 12zM6 5.5v13"/></svg></button><button id="s-play" aria-label="暫停"><svg viewBox="0 0 24 24"><path class="pa" d="M8 5.5v13M16 5.5v13"/><path class="pl" d="M8 5l11 7-11 7z"/></svg></button><button id="s-next" aria-label="下一句"><svg viewBox="0 0 24 24"><path d="M6 5.5v13l9.5-6.5zM18 5.5v13"/></svg></button><span id="s-name"></span><button id="s-follow" hidden>跟著故事看</button><div id="s-views" role="group" aria-label="從哪裡看"><button data-v="sky">高空</button><button data-v="street">街區</button><button data-v="yard">近看</button><button data-v="walk">走進去</button></div><button id="s-quit">離開</button></div>
+  </section>
+
+  <section id="walk" aria-label="走進去" hidden>
+    <p id="w-hint" role="status"></p>
+    <div id="w-quest"><b></b><p></p><div><button id="q-go">帶我去</button><button id="q-min" aria-label="收起來">收起來</button></div></div>
+    <div id="w-stick" aria-hidden="true"><i></i></div>
+    <div id="w-acts"></div>
+    <button id="w-exit">離開走動</button>
+  </section>
+
+  <aside id="card" role="dialog" aria-label="人物" hidden><button class="close" aria-label="關閉">×</button><p class="tag"></p><h2></h2><p class="bio"></p><p class="line"></p><div class="asks"></div></aside>
+  <section id="end" role="dialog" aria-modal="true" aria-label="看完了" hidden></section>
+  <section id="book" role="dialog" aria-modal="true" aria-label="考據" hidden><div class="sheet"><button class="close" aria-label="關閉">×</button><div class="body"></div></div></section>
+  <button id="b-back" hidden>顯示按鈕</button>
+  <p id="toast" role="status"></p>
+
+  <div id="veil"><p>天天同心</p><span>使徒行傳 2–6 章，耶路撒冷的一個星期</span><i></i></div>
+  <p id="fail" hidden>這台裝置的瀏覽器打不開 3D 畫面。請換一個瀏覽器，或打開硬體加速再試一次。</p>
+  <noscript>這個頁面需要 JavaScript。</noscript>
+  <script type="module" src="/src/main.js"></script>
+</body>
+</html>
