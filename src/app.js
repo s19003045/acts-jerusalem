@@ -9,6 +9,7 @@ import { makeLight } from './light.js';
 import { makePost } from './post.js';
 import { makeDetail, PX } from './detail.js';
 import { makeCrowd, ambient } from './crowd.js';
+import { zonesOf } from './busy.js';
 import { makeLife } from './life.js';
 import { makeFx } from './fx.js';
 import { makeProp } from './props.js';
@@ -47,7 +48,7 @@ export async function start(progress) {
 
   // ---- 擺好某一天、某個時間 ----
   function dress(sh, hour, o = {}) {
-    show = sh; const sc = sh.sc, h = hour, spots = Object.values(sh.tracks).flatMap((s) => s.filter((q) => q.base !== 'off').map((q) => [q.x, q.z])); ambient(crowd, day, h, { quiet: sc.quiet, clear: sc.clear, skip: sc.skip, avoid: spots }); stage.load(sh, o.t ?? 0); stage.seek(o.t ?? 0); for (const s of home.stalls) { const v = openOn(s.when, day) && !night; s.open.visible = v; s.shut.visible = !v; } life.set(day % 7, h, !night && day % 7 !== 6);
+    show = sh; const sc = sh.sc, h = hour, spots = Object.values(sh.tracks).flatMap((s) => s.filter((q) => q.base !== 'off').map((q) => [q.x, q.z])); ambient(crowd, day, h, { quiet: sc.quiet, clear: sc.clear, skip: sc.skip, avoid: spots, zones: zonesOf(sh, sc.live) }); stage.load(sh, o.t ?? 0); stage.seek(o.t ?? 0); for (const s of home.stalls) { const v = openOn(s.when, day) && !night; s.open.visible = v; s.shut.visible = !v; } life.set(day % 7, h, !night && day % 7 !== 6);
     light.st.phase = ((6 + day) / 14.75) * PI; light.st.eve = night && day % 7 === 5 ? 1 : 0; light.st.fire = day % 7 === 6 && !night ? 0 : 1; light.st.cloudGoal = sc.cloud ?? (day % 7 === 3 ? 0.7 : 0.2); audio.set({ day: day % 7, night, hour: h });
   }
   const hourOf = (n) => (n ? 20.2 : 9 + (day % 3) * 0.6);
@@ -136,10 +137,10 @@ export async function start(progress) {
   });
 
   // ---- 畫質：跑不動就一級一級降 ----
-  const tier = [1, 0.84, 0.7, 0.58], DOTS = 1.9e6; let lv = 0, slow = 0, fast = 0, frames = 0, acc = 0, rounds = 0, ms0 = 0, stuck = false, cap = 0;
+  const tier = [1, 0.84, 0.7, 0.58], DOTS = 1.9e6; const touch = matchMedia('(pointer: coarse)').matches; /* 手機少畫幾成路人 */ let lv = 0, slow = 0, fast = 0, frames = 0, acc = 0, rounds = 0, ms0 = 0, stuck = false, cap = 0;
   // 底下有面板的時候，畫面中心往上移，主角才不會被蓋住
   let lift = 0, liftTo = 0; const lifting = (dt) => { if (frame % 20 === 1) { const e = walk.on || bare ? null : innerWidth < 760 && ui.cardOpen() ? $('#card') : playing ? $('#story') : $('#dock'); liftTo = e ? (e.offsetHeight + 16) * 0.45 : 0; } if (Math.abs(liftTo - lift) < 0.5) return; lift += (liftTo - lift) * Math.min(1, dt * 5); camera.setViewOffset(innerWidth, innerHeight, 0, lift, innerWidth, innerHeight); };
-  function size() { const w = innerWidth, h = innerHeight, dp = devicePixelRatio || 1, r = Math.max(Math.min(dp, 1.75, Math.sqrt(DOTS / (w * h))), Math.min(dp, 1) * 0.7) * tier[lv]; renderer.setPixelRatio(r); renderer.setSize(w, h, false); post.size(w, h, r, lv); post.on = lv < 3; camera.aspect = w / h; camera.fov = walk.on ? 56 : rig.fov; camera.setViewOffset(w, h, 0, lift, w, h); const px = (h * r) / (2 * Math.tan((camera.fov * PI) / 360)); light.size(px * 1.0); life.size(px); fx.size(px); for (const p of ui.pins) p.w = 0; } addEventListener('resize', size);
+  function size() { const w = innerWidth, h = innerHeight, dp = devicePixelRatio || 1, r = Math.max(Math.min(dp, 1.75, Math.sqrt(DOTS / (w * h))), Math.min(dp, 1) * 0.7) * tier[lv]; renderer.setPixelRatio(r); renderer.setSize(w, h, false); post.size(w, h, r, lv); post.on = lv < 3; camera.aspect = w / h; camera.fov = walk.on ? 56 : rig.fov; camera.setViewOffset(w, h, 0, lift, w, h); const px = (h * r) / (2 * Math.tan((camera.fov * PI) / 360)); light.size(px * 1.0); life.size(px); fx.size(px); crowd.share = (touch ? 0.6 : 1) * [1, 1, 0.75, 0.5][lv]; crowd.fine = touch ? 0.7 : 1; /* 手機螢幕小，畫粗一點看不出來 */ for (const p of ui.pins) p.w = 0; } addEventListener('resize', size);
   const pace = (dt) => { frames++; acc += dt; if (acc < 0.8) return; const ms = (acc / frames) * 1000; acc = frames = 0; app.ms = ms; if (stuck || rounds++ < 3 || document.visibilityState !== 'visible') return; slow = ms > 23 ? slow + 1 : 0; fast = ms < 17.6 ? fast + 1 : 0; if (lv === 3 && slow >= 2 && ms > ms0 * 0.88) { stuck = true; lv = 1; size(); return; } if (slow >= 2 && lv < 3) { if (!lv) ms0 = ms; cap = lv + 1; lv = Math.min(3, lv + (ms > 40 && lv < 2 ? 2 : 1)); slow = 0; size(); } else if (fast >= 14 && lv && cap < 9) { if (lv <= cap) cap = 9; lv--; fast = 0; size(); } };
 
   // ---- 每一格 ----

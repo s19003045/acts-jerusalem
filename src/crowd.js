@@ -8,6 +8,7 @@ import { geometry, gown } from './cast.js';
 import { CROWD } from './looks.js';
 import { pose } from './acts.js';
 import { groundAt, push, lineAt, lineLen, rng, STREETS, STALLS, openOn, PLACES } from './plan.js';
+import { busy } from './busy.js';
 
 // ---- 動作 → 貼圖 ----
 const F = 40, CLIPS = { // [底姿, 手, 表情, 一輪幾秒（walk 是走一個循環）]
@@ -44,7 +45,7 @@ function tiny() {
 }
 
 const DYE = ['#e8dcc0', '#d9c39a', '#b98a62', '#a8604a', '#94504a', '#8f9a70', '#6a857e', '#7a93a2', '#8f8198', '#cfae74', '#c2a08c', '#8a7a68', '#f0e6d0', '#a4b4a6'].map((c) => new THREE.Color(c));
-const TYPES = Object.keys(CROWD), MAX = 46, FAR = 420;
+const TYPES = Object.keys(CROWD), MAX = 46, FAR = 1200;
 
 export function makeCrowd(scene) {
   const q0 = Q.k; Q.k = 0.72; const geo = {}; for (const t of TYPES) geo[t] = geometry({ ...CROWD[t], tight: true }); bake(geo.man1.clone()); Q.k = q0; for (const t of TYPES) simplify(geo[t], 0.9); const far = simplify(tiny(), 0.01), M = makeMats(), group = new THREE.Group(); scene.add(group);
@@ -52,42 +53,49 @@ export function makeCrowd(scene) {
   // 四段：貼近的畫完整、再來兩段有墨線、中段沒有墨線；畫面外的只留影子，用最簡單的一段
   const STEP = [[4.6, 1, true, 14], [10, 2, true, 24], [19, 3, true, MAX], [46, 4, false, MAX]], tiers = STEP.map(([, lod, line, max]) => Object.fromEntries(TYPES.map((t) => { const b = inst(geo[t], max, M.mat, true); b.max = max; b.m.userData.d = [0, 4.6, 10, 19][lod - 1]; setLod(b.m.geometry, lod); const G = b.m.geometry; let a0 = 0, n0 = 0; b.m.onBeforeShadow = () => { a0 = G.drawRange.start; n0 = G.drawRange.count; setLod(G, 4); }; b.m.onAfterShadow = () => G.setDrawRange(a0, n0); if (line) { const o = new THREE.InstancedMesh(b.m.geometry, M.ink, 1); o.instanceMatrix = b.m.instanceMatrix; o.frustumCulled = false; o.userData.skip = true; o.raycast = () => {}; group.add(o); b.o = o; } return [t, b]; }))); far.computeBoundingSphere(); const FARM = inst(far, FAR, M.mat, true);
   const ALL = [...tiers.flatMap((T) => Object.values(T)), FARM];
-  const list = [], mx = new THREE.Matrix4(), qt = new THREE.Quaternion(), sc = V(), pv = V(), fr = new THREE.Frustum(), pm = new THREE.Matrix4(), ball = new THREE.Sphere(V(), 1.2);
+  const list = [], mx = new THREE.Matrix4(), qt = new THREE.Quaternion(), sc = V(), pv = V(), fr = new THREE.Frustum(), pm = new THREE.Matrix4(), ball = new THREE.Sphere(V(), 1.2), posts = new Map(); let share = 1, fine = 1, turn = 0;
+  const cell = (x, z) => Math.floor(x / 2) * 4096 + Math.floor(z / 2);
   // a：{ type, x, z, y?, yaw, clip, line, d, v, side }
   const add = (a) => { const s = CROWD[a.type].scale ?? 1; list.push({ yaw: 0, clip: 'stand', phase: Math.random(), tint: DYE[Math.floor(Math.random() * DYE.length)], s: s * (0.95 + Math.random() * 0.1), k: 0, y: undefined, ...a, vy: a.yaw ?? 0 }); return list.at(-1); };
   const put = (b, a, i) => { sc.setScalar(a.s); mx.compose(pv.set(a.x, a.y, a.z), qt.setFromAxisAngle(UP, a.vy), sc); mx.toArray(b.m.instanceMatrix.array, i * 16); const j = i * 4, C = b.c.array, mv = MOVE.has(a.clip); C[j] = ROW[a.clip] ?? ROW.stand; C[j + 1] = mv ? (a.v ?? 0.8) / (2 * 0.33 * a.s * (a.clip === 'run' ? 1.35 : 1)) : 1 / 12; C[j + 2] = a.phase; C[j + 3] = mv ? 0 : 1; const T = b.t.array; T[i * 3] = a.tint.r; T[i * 3 + 1] = a.tint.g; T[i * 3 + 2] = a.tint.b; };
   return {
-    list, add, group, clear(tag) { for (let i = list.length - 1; i >= 0; i--) if (!tag || list[i].tag === tag) list.splice(i, 1); },
+    list, add, group, get share() { return share; }, set share(v) { share = v; }, set fine(v) { fine = v; }, // fine：多近才畫得細 // 多出來的人只畫幾成，跑不動的裝置少畫一點
+    // 記住站著的人在哪裡，走路的人才會繞過去
+    settle() { posts.clear(); for (const a of list) if (!a.line && !a.ring && !a.manual && !a.to) { const k = cell(a.x, a.z); (posts.get(k) ?? posts.set(k, []).get(k)).push(a); } },
+    clear(tag) { for (let i = list.length - 1; i >= 0; i--) if (!tag || list[i].tag === tag) list.splice(i, 1); },
     // 叫一群人去做什麼；帶一點先後差
     mob(tag, clip, now) { for (const a of list) if (a.tag === tag && !a.fixed) { a.next = Array.isArray(clip) ? clip[Math.floor(Math.random() * clip.length)] : clip; a.at = now + Math.random() * 0.8; } },
-    update(dt, now, cam, me, hide) {
+    update(real, now, cam, me, hide) {
       fr.setFromProjectionMatrix(pm.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); for (const T of tiers) for (const t of TYPES) T[t].n = 0; FARM.n = 0;
+      turn++; let n = 0;
       for (const a of list) {
+        if (a.extra) { a.off = a.rank > share; if (a.off) continue; }
+        /* 很遠或在畫面外的人，隔幾格才動一次 */ a.owe = (a.owe ?? 0) + real; const lazy = a.y !== undefined && !a.manual && !a.hush && a.dist > 46 && (turn + n++) % 4; if (!lazy) { const dt = a.owe; a.owe = 0;
         if (a.next && now > a.at) { a.clip = a.next; a.next = null; } let yaw = a.yaw;
         if (a.manual) { /* 位置由故事決定 */ } else if (a.hush && now < a.hush) { yaw = Math.atan2(me.x - a.x, me.z - a.z); if (MOVE.has(a.clip)) { a.was ??= a.clip; a.clip = 'talk'; } }
         else { if (a.was) { a.clip = a.was; a.was = null; }
-          if (a.line) { a.d += dt * a.v * a.dir; const L = a.L; if (a.d > L || a.d < 0) { a.dir *= -1; a.d = clamp(a.d, 0, L); } const p = lineAt(a.line, a.d), s = a.side; const nx = Math.cos(p.yaw), nz = -Math.sin(p.yaw); let tx = p.x + nx * s, tz = p.z + nz * s; for (const [ox, oz, r] of ROUND) { const ex = tx - ox, ez = tz - oz, e = Math.hypot(ex, ez); if (e < r) { const k = e < 0.05 ? 1 : r / e; tx = ox + (e < 0.05 ? r : ex * k); tz = oz + ez * k; } } const w = me ? Math.hypot(me.x - tx, me.z - tz) : 9; if (w < 0.9 && w > 0.01) { tx += ((tx - me.x) / w) * (0.9 - w); tz += ((tz - me.z) / w) * (0.9 - w); } const q = Math.min(1, dt * 5); a.x = a.x === undefined ? tx : a.x + (tx - a.x) * q; a.z = a.z === undefined ? tz : a.z + (tz - a.z) * q; yaw = p.yaw + (a.dir < 0 ? PI : 0); }
+          if (a.line) { const lo = a.lo ?? 0, hi = a.hi ?? a.L; if (now < (a.idle ?? 0)) { a.was ??= a.clip; a.clip = 'stand'; } else { a.d += dt * a.v * a.dir; if (a.d > hi || a.d < lo) { a.dir *= -1; a.d = clamp(a.d, lo, hi); if (a.rest) a.idle = now + 1.5 + Math.random() * 6; } } const p = lineAt(a.line, a.d), s = a.side; const nx = Math.cos(p.yaw), nz = -Math.sin(p.yaw); let tx = p.x + nx * s, tz = p.z + nz * s; for (const [ox, oz, r] of ROUND) { const ex = tx - ox, ez = tz - oz, e = Math.hypot(ex, ez); if (e < r) { const k = e < 0.05 ? 1 : r / e; tx = ox + (e < 0.05 ? r : ex * k); tz = oz + ez * k; } } if (a.dist < 40) for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const o of posts.get(cell(tx + i * 2, tz + j * 2)) ?? NONE) { if (o.off) continue; const ex = tx - o.x, ez = tz - o.z, e = Math.hypot(ex, ez); if (e < 0.62 && e > 0.01) { tx += (ex / e) * (0.62 - e); tz += (ez / e) * (0.62 - e); } } const w = me ? Math.hypot(me.x - tx, me.z - tz) : 9; if (w < 0.9 && w > 0.01) { tx += ((tx - me.x) / w) * (0.9 - w); tz += ((tz - me.z) / w) * (0.9 - w); } const q = Math.min(1, dt * 5); a.x = a.x === undefined ? tx : a.x + (tx - a.x) * q; a.z = a.z === undefined ? tz : a.z + (tz - a.z) * q; yaw = p.yaw + (a.dir < 0 ? PI : 0); }
           else if (a.to) { const dx = a.to[0] - a.x, dz = a.to[1] - a.z, D = Math.hypot(dx, dz), s = a.v * dt; if (now < (a.start ?? 0)) { a.clip = a.idle ?? 'stand'; } else if (D < s + 0.05) { [a.x, a.z] = a.to; a.yaw = yaw = a.face ?? a.yaw; a.clip = a.then ?? 'listen'; a.to = null; if (a.gone) a.dead = true; } else { a.clip = a.go ?? 'walk'; yaw = Math.atan2(dx, dz); [a.x, a.z] = push(a.x + (dx / D) * s, a.z + (dz / D) * s, a.y ?? 9, 0.26); } }
           else if (a.ring) { a.d += dt * a.v; const [cx, cz, R] = a.ring, g = a.d / R; a.x = cx + Math.sin(g) * R; a.z = cz + Math.cos(g) * R; yaw = g + PI / 2; } }
-        a.vy += ang(yaw - a.vy) * Math.min(1, dt * 6); const gy = a.h ?? groundAt(a.x, a.z, a.y ?? a.ref ?? 99); a.y = a.y === undefined || Math.abs(gy - a.y) > 2 ? gy : a.y + (gy - a.y) * Math.min(1, dt * 10); if (a.off) continue;
-        ball.center.set(a.x, a.y + 0.7, a.z); const d = cam.position.distanceTo(ball.center); a.dist = d; if (d > 420) continue; const out = d > 2 && !fr.intersectsSphere(ball); if ((out && d > 22) || (hide && d < 9 && hide(ball.center))) continue; let l = out ? 3 : 0; while (l < 4 && (d > STEP[l][0] || tiers[l][a.type].n >= STEP[l][3])) l++; const b = l < 4 ? tiers[l][a.type] : FARM; if (l < 4 || FARM.n < FAR) put(b, a, b.n++);
+        a.vy += ang(yaw - a.vy) * Math.min(1, dt * 6); if (!a.still || a.y === undefined) { const gy = a.h ?? groundAt(a.x, a.z, a.y ?? a.ref ?? 99); a.y = a.y === undefined || Math.abs(gy - a.y) > 2 ? gy : a.y + (gy - a.y) * Math.min(1, dt * 10); } } if (a.off) continue;
+        ball.center.set(a.x, a.y + 0.7, a.z); const d = cam.position.distanceTo(ball.center); a.dist = d; if (d > 420) continue; const out = d > 2 && !fr.intersectsSphere(ball); if ((out && d > 22) || (hide && d < 9 && hide(ball.center))) continue; let l = out ? 3 : 0; while (l < 4 && (d > STEP[l][0] * fine || tiers[l][a.type].n >= STEP[l][3])) l++; const b = l < 4 ? tiers[l][a.type] : FARM; if (l < 4 || FARM.n < FAR) put(b, a, b.n++);
       }
       for (let i = list.length - 1; i >= 0; i--) if (list[i].dead) list.splice(i, 1);
       for (const b of ALL) { b.m.count = b.n; b.m.visible = b.n > 0; if (b.o) { b.o.count = b.n; b.o.visible = b.n > 0; } if (b.n) { b.m.instanceMatrix.needsUpdate = b.c.needsUpdate = b.t.needsUpdate = true; } }
     },
     // 走進來的那一點，旁邊先讓開
-    room(x, z, r = 1.7) { for (const a of list) if (!a.manual && !a.fixed && a.x !== undefined && Math.hypot(a.x - x, a.z - z) < r) { if (a.line) { a.d = clamp(a.d + (a.d > a.L / 2 ? -6 : 6), 0, a.L); a.x = a.z = undefined; } else a.dead = true; } },
+    room(x, z, r = 1.7) { for (const a of list) if (!a.manual && !a.fixed && a.x !== undefined && Math.hypot(a.x - x, a.z - z) < r) { if (a.line) { a.d = clamp(a.d + (a.d > a.L / 2 ? -6 : 6), a.lo ?? 0, a.hi ?? a.L); a.x = a.z = undefined; } else a.dead = true; } },
     // 最靠近你的路人
     closest(x, z, y, r = 2.2) { let best = null, bd = r; for (const a of list) { if (a.off || Math.abs((a.y ?? 0) - y) > 1.4) continue; const d = Math.hypot(a.x - x, a.z - z); if (d < bd) { bd = d; best = a; } } return best; },
   };
 }
 const ROUND = [[29.4, 13.6, 1.55], [10.4, 64.8, 1.15]]; // 路中間的水池和花叢，路人要繞過去
-const MOVE = new Set(['walk', 'old', 'run', 'carry', 'jar']), UP = V(0, 1, 0);
+const MOVE = new Set(['walk', 'old', 'run', 'carry', 'jar']), UP = V(0, 1, 0), NONE = [];
 
 // ---- 平常日子的街景：每天、每個時間，路上有多少人 ----
 const ADULT = ['man1', 'man2', 'man3', 'elder', 'woman1', 'woman2', 'traveler'];
 // quiet：哪幾條街不要有人走；clear：[x0, x1, z0, z1] 這塊空出來給故事用；skip：哪幾攤的老闆由故事人物當；avoid：這些位置旁邊不要站人
-export function ambient(crowd, day, hour, { quiet = [], clear, skip = [], avoid = [] } = {}) {
+export function ambient(crowd, day, hour, { quiet = [], clear, skip = [], avoid = [], zones = [] } = {}) {
   crowd.clear(); const R = rng(9000 + day * 31), pick = (a) => a[Math.floor(R() * a.length)], night = hour > 19.4 || hour < 5.2, early = hour < 7, sab = day % 7 === 6, big = [1.9, 1.5, 0.95, 1, 1.35, 1.1, 0.62][day % 7] * (day === 7 ? 0.7 : 1) * (night ? 0.16 : early ? 0.45 : hour > 17.6 ? 0.62 : 1);
   const walkers = (key, n, o = {}) => { if (quiet.includes(key)) return; const S = STREETS[key] ?? { p: key, w: o.w ?? 4 }, L = lineLen(S.p); for (let i = 0; i < Math.round(n * big); i++) { const type = pick(o.types ?? [...ADULT, 'boy', 'girl']), kid = type === 'boy' || type === 'girl', old = type === 'elder', woman = type.startsWith('woman'); crowd.add({ tag: 'walk', type, line: S.p, L, d: R() * L, dir: R() < 0.5 ? 1 : -1, side: (R() - 0.5) * (S.w - 1.2), v: kid ? 1.05 : old ? 0.55 : 0.72 + R() * 0.25, clip: sab ? (old ? 'old' : 'walk') : old ? 'old' : kid && R() < 0.5 ? 'run' : woman && R() < 0.3 ? 'jar' : R() < 0.24 ? 'carry' : 'walk', ref: o.ref }); } };
   walkers('main', 26); walkers('temple', 9); walkers('steps', 9); walkers('south', 6); walkers('upper', 6); walkers('ridge', 5); walkers('east', 7); walkers('low', 7); walkers('north', 5);
@@ -107,6 +115,9 @@ export function ambient(crowd, day, hour, { quiet = [], clear, skip = [], avoid 
   for (const [x, z, yaw] of [[79, -77, PI / 2], [98.4, -80.6, PI / 2], [92, -70, -1]]) crowd.add({ tag: 'priest', type: 'priest', x, z, yaw, clip: 'stand', ref: 21 });
   if (day === 0 && !night) { const p = [[29.4, 62], [29.4, 30], [31, 10], [42, 3], [56, -5], [66, -10]], L = lineLen(p); for (let i = 0; i < 18; i++) crowd.add({ tag: 'fruits', type: pick(['man1', 'traveler', 'woman1', 'woman2', 'man2', 'girl']), line: p, L, d: 18 + i * 0.85, dir: 1, side: i % 2 ? 0.55 : -0.55, v: 0.42, clip: 'carry' }); }
   for (let i = crowd.list.length - 1; i >= 0; i--) { const a = crowd.list[i]; if (a.line) continue; const c = a.ring ? [a.ring[0], a.ring[1]] : [a.x, a.z]; if ((clear && c[0] > clear[0] && c[0] < clear[1] && c[1] > clear[2] && c[1] < clear[3]) || avoid.some(([x, z]) => Math.hypot(x - c[0], z - c[1]) < (a.ring ? 5.5 : 0.8))) crowd.list.splice(i, 1); }
+  // 再加上多出來的人
+  const taken = crowd.list.filter((a) => !a.line && !a.ring).map((a) => [a.x, a.z]); if (crowd.list.some((a) => a.ring)) zones = [...zones, [21, 52, 21, 52, 3.3]]; /* 孩子繞圈跑的地方 */
+  for (const a of busy(day, hour, { quiet, clear, skip, zones, taken })) crowd.add(a); crowd.settle();
   return crowd;
 }
 export { PLACES, dark, lerp };

@@ -3,14 +3,16 @@ import fs from 'node:fs';
 import { SCENES, DAYS } from '../src/script.js';
 import { compile, whereAt, mobPlan, mobAt } from '../src/track.js';
 import { daily } from '../src/daily.js';
-import { push, groundAt, blocked, land } from '../src/plan.js';
+import { push, groundAt, blocked, land, lineAt, lineLen } from '../src/plan.js';
+import { ALLEYS } from '../src/alleys.js';
+import { busy, zonesOf } from '../src/busy.js';
 
 const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), V = JSON.parse(read('scripts/verses.json')), acts = read('src/acts.js'), names = (src, a, b) => new Set([...src.slice(src.indexOf(a), src.indexOf(b)).matchAll(/^ {2}([a-zA-Z0-9]+)(?:\(|:)/gm)].map((m) => m[1]));
 const BASE = names(acts, 'export const BASE', 'const lift'), ARM = names(acts, 'export const ARM', 'export const MOOD'), MOOD = new Set([...acts.match(/export const MOOD = \{(.*)\};/)[1].matchAll(/([a-z]+): \{/g)].map((m) => m[1])), PROP = names(read('src/props.js'), 'const M = {', 'export const PROP'), looks = read('src/looks.js'), who = (t) => new Set([...t.matchAll(/(?:^ {2}|\), )([a-zA-Z0-9]+): (?:man|woman|guard|soldier|priest|greek|\{)/gm)].map((m) => m[1])), LOOK = who(looks.split('export const CROWD')[0]), TYPE = who(looks.split('export const CROWD')[1]), CLIP = new Set([...read('src/crowd.js').match(/const F = 40, CLIPS = \{[\s\S]*?\n\};/)[0].matchAll(/([a-z]+): \['/g)].map((m) => m[1]));
 const people = fs.existsSync(new URL('../src/people.js', import.meta.url)) ? await import('../src/people.js') : null;
 let bad = 0, warn = 0; const err = (id, m) => { bad++; console.log(`✗ ${id} ${m}`); }, note = (id, m) => { warn++; console.log(`  ${id} ${m}`); };
 const clean = (s) => s.replace(/（[^）]*）/g, '').replace(/[\s　「」『』，。；：！？、─…]/g, ''); let verses = 0, lines = 0, total = 0;
-const verbose = process.argv.includes('-v');
+const verbose = process.argv.includes('-v'), more = [];
 
 const LIVE = DAYS.map((_, d) => d).flatMap((d) => [daily(d, false), daily(d, true)]);
 for (const sc of [...SCENES, ...LIVE]) {
@@ -29,8 +31,14 @@ for (const sc of [...SCENES, ...LIVE]) {
   for (const [n, m] of Object.entries(c.mobs)) { const plan = mobPlan(c, n), want = m.spots ? m.spots.length : m.n; if (plan.length < want * 0.8) note(sc.id, `群眾 ${n} 只排得下 ${plan.length}／${want} 人`); for (const T of m.types) if (!TYPE.has(T)) err(sc.id, `沒有這種路人：${T}`); for (const e of m.tr) for (const q of [e[1]].flat()) if (!CLIP.has(q)) err(sc.id, `群眾 ${n} 沒有動作 ${q}`); let inWall = 0; for (const p of plan) { const y = p.h ?? groundAt(p.x, p.z, m.ref ?? 99), q = push(p.x, p.z, y, 0.16); if (Math.hypot(q[0] - p.x, q[1] - p.z) > 0.1) inWall++; } if (inWall) err(sc.id, `群眾 ${n} 有 ${inWall} 人站在牆裡`); mobAt(m, plan[0], 1); }
   // ---- 鏡頭 ----
   c.cams.forEach(([t, [at, az, el, r]], i) => { const w = typeof at === 'string' ? (c.tracks[at] ? whereAt(c.tracks[at], t + 1.5) : null) : { x: at[0], y: at[1] - 0.95, z: at[2] }; if (!w) return err(sc.id, `鏡頭 ${i} 看的 ${at} 不在場`); const a = [w.x, w.y + 0.95, w.z], b = [a[0] + Math.sin(az) * Math.cos(el) * r, a[1] + Math.sin(el) * r, a[2] + Math.cos(az) * Math.cos(el) * r], k = blocked(a, b, 0.4); if (k) note(sc.id, `鏡頭 ${i}（${t.toFixed(0)} 秒）被擋住：${k.toFixed(2)}，看 ${typeof at === 'string' ? at : at.map((v) => v.toFixed(1))}`); if (b[1] < land(b[0], b[2]) + 0.2) note(sc.id, `鏡頭 ${i} 在地底下`); });
+  // ---- 多出來的路人：不站在牆裡、不靠近主角；安息日和晚上沒有 ----
+  { const hour = sc.hour ?? (sc.night ? 20.2 : 9 + (sc.day % 3) * 0.6), L = busy(sc.day, hour, { quiet: sc.quiet, clear: sc.clear, skip: sc.skip, zones: zonesOf(c, sc.live) }), us = Object.values(c.tracks).flatMap((s) => s.filter((q) => q.base !== 'off')), far = sc.live ? 1.2 : 2.6; let wall = 0, close = 0; if (L.length && (sc.day % 7 === 6 || hour > 18)) err(sc.id, `安息日和晚上不該加路人，現在有 ${L.length} 人`); if (!sc.night) more[sc.day] = Math.max(more[sc.day] ?? 0, L.length);
+    for (const a of L) { if (!TYPE.has(a.type)) err(sc.id, `沒有這種路人：${a.type}`); if (!CLIP.has(a.clip)) err(sc.id, `路人沒有動作 ${a.clip}`); const P = []; if (a.line) for (let d = a.lo; d <= a.hi; d += 1) { const p = lineAt(a.line, d); P.push([p.x + Math.cos(p.yaw) * a.side, p.z - Math.sin(p.yaw) * a.side]); } else { P.push([a.x, a.z]); const q = push(a.x, a.z, groundAt(a.x, a.z, a.ref), 0.2); if (Math.hypot(q[0] - a.x, q[1] - a.z) > 0.05) wall++; } if (P.some(([x, z]) => us.some((u) => Math.hypot(u.x - x, u.z - z) < far - 0.6))) close++; }
+    if (wall) err(sc.id, `有 ${wall} 個路人站在牆裡`); if (close) err(sc.id, `有 ${close} 個路人太靠近主角`); }
   if (verbose) console.log(`${sc.id} ${sc.title} ${c.len.toFixed(0)} 秒 ${c.beats.length} 拍`);
 }
+for (const [i, L] of ALLEYS.entries()) for (let d = 0; d < lineLen(L); d += 0.3) { const p = lineAt(L, d), q = push(p.x, p.z, land(p.x, p.z), 0.28); if (Math.hypot(q[0] - p.x, q[1] - p.z) > 0.05) { err('巷子', `第 ${i + 1} 條會撞到房子，請重跑 node scripts/alleys.mjs`); break; } }
+if (more[0] !== Math.max(...more)) err('路人', '五旬節應該是最擠的一天');
 for (const [i, c] of (people?.CARDS ?? []).entries()) { const m = c.verse[1].match(/^徒 (\d+):(\d+)$/); if (!clean(V[`${m[1]}:${m[2]}`] ?? '').includes(clean(c.verse[0]))) err('卡片', `第 ${i + 1} 天的經文 ${c.verse[1]} 不一樣`); }
 if (people) for (const [k, p] of Object.entries(people.PEOPLE)) if (!p.name) err('people', `${k} 沒有名字`);
 console.log(`${SCENES.length} 幕，${lines} 句，其中經文 ${verses} 句逐字比對；全部看完約 ${(total / 60).toFixed(1)} 分鐘（${DAYS.length} 天）`); console.log(bad ? `有 ${bad} 個錯` : warn ? `沒有錯，${warn} 個提醒` : '全部通過'); process.exit(bad ? 1 : 0);
