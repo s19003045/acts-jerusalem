@@ -61,8 +61,8 @@ export const TALES = [
       ['matt', '朋友？我以前看到他，都繞路走！', { mood: 'laugh', cam: ['matt', 0.3, 0.1, 2.7], do: { matt: ['sit', { R: 'open', look: 'eli', mood: 'laugh' }] } }],
       ['zealot', '我以前看到他，也會跟過去。', { mood: 'angry', cam: ['zealot', -0.3, 0.1, 2.7], do: { zealot: ['sit', { L: 'folded', R: 'folded', look: 'matt', mood: 'tease' }] } }],
       ['hana', '為什麼？', { mood: 'wow', cam: ['hana', 2.6, 0.2, 2.8] }],
-      ['matt', '因為我幫羅馬人收稅。坐在稅關上，一收就是好多年。', { ref: '太 9:9', mood: 'worry', cam: ['matt', 0.45, 0.1, 2.7], do: { matt: ['sit', { L: 'lap', R: 'lap', look: [-3.4, 6.4, 51.4], mood: 'worry' }] } }],
-      ['zealot', '我最恨羅馬人。還有，幫羅馬人收稅的人。', { ref: '路 6:15', mood: 'angry', cam: ['zealot', -0.45, 0.1, 2.7] }],
+      ['matt', '因為我替官府收稅。坐在稅關上，一收就是好多年。', { mood: 'worry', cam: ['matt', 0.45, 0.1, 2.7], do: { matt: ['sit', { L: 'lap', R: 'lap', look: [-3.4, 6.4, 51.4], mood: 'worry' }] } }],
+      ['zealot', '我最恨羅馬人。還有，替他們收稅的人。', { mood: 'angry', cam: ['zealot', -0.45, 0.1, 2.7] }],
       ['eli', '那……後來誰贏了？', { mood: 'worry', cam: ['eli', 2.8, 0.2, 2.8], do: { eli: ['sit', { L: 'lap', R: 'lap', look: 'zealot', mood: 'worry' }] } }],
       [null, '他們兩個，互相看了一眼。', { cam: [[-3.4, 6.75, 49.9], 0.05, 0.12, 3.2], d: 1.6, do: { matt: ['sit', { look: 'zealot', mood: 'smile' }], zealot: ['sit', { L: 'lap', R: 'lap', look: 'matt', mood: 'smile' }] } }],
       ['matt', '耶穌叫了我。也叫了他。', { ref: '太 9:9；路 6:13–15', mood: 'calm', d: 0.4 }],
@@ -75,7 +75,7 @@ export const TALES = [
       [null, '馬太把餅擘開。大的那一半，給了西門。', { cam: [[-3.4, 6.85, 50.2], 0.1, 0.24, 3.6], d: 3, give: { bM: null, hM: ['R', 'matt', 'half'], hZ: ['L', 'zealot', 'half'] }, do: { matt: ['sit', { R: 'eat', mood: 'happy' }], zealot: ['sit', { L: 'eat', mood: 'happy' }], eli: ['sit', { L: 'clap', R: 'clap', mood: 'laugh' }] } }],
     ],
     verse: ['因他使我們和睦，將兩下合而為一，拆毀了中間隔斷的牆', '弗 2:14'], think: '你會不想坐在誰旁邊？如果是耶穌排的位子呢？',
-    facts: [['yes', '十二使徒裡，有幫人收稅的馬太，也有「奮銳黨的西門」（太 9:9；路 6:15）。'], ['maybe', '奮銳黨的意思是「熱心的人」。有人說他反對羅馬，也有人說只是形容他很熱心。這裡照第一種說法演。'], ['no', '兩個人不說話、分魚、打呼，都是想像的。']] },
+    facts: [['yes', '十二使徒裡，有收稅的馬太，也有「奮銳黨的西門」（太 9:9；路 6:15）。'], ['maybe', '馬太在加利利收稅，那裡的官是希律，希律上面才是羅馬人。'], ['maybe', '奮銳黨的意思是「熱心的人」。有人說他反對羅馬，也有人說只是形容他很熱心。這裡照第一種說法演。'], ['no', '兩個人不說話、分魚、打呼，都是想像的。']] },
 
   { id: 't-half', who: ['andrew', 'boy2'], day: 4, night: false, title: '半塊餅也可以', ref: '約 6:5–13', hour: 11.6, cam: [[3.4, 6.9, 50.6], -0.75, 0.32, 8],
     cast: { boy2: [5.4, 50.5, W, 'stand', { L: 'hold', R: 'hold', mood: 'worry' }], andrew: [-0.6, 48.8, E, 'stand', { L: 'carry', R: 'carry' }], rivka: seat('n2'), jona: seat('w', { R: 'eat' }), eli: seat('s3'), dora: seat('s2', { L: 'lap' }) },
@@ -288,7 +288,7 @@ export const TALES = [
     cast: { jona: [37.9, -65, E, 'stand', { L: 'reach', R: 'reach', p: [39.3, 6.9, -65], mood: 'calm' }], eli: [37.2, -63.4, 1.4, 'stand', { mood: 'wow' }] },
     beats: [
       [null, '約拿單叔叔是做石頭的。他帶我去看聖殿山的牆，一看就看好久。', { d: 0.8 }],
-      ['eli', '這塊好大！它有多長？', { mood: 'wow', cam: [[37.7, 7, -64.2], -1.45, 0.14, 4], do: { eli: ['stand', { yaw: 1.4, L: 'open', R: 'open', look: [39.4, 8, -66], mood: 'wow' }] } }],
+      ['eli', '這塊好大！它有多長？', { back: 1, mood: 'wow', cam: [[37.7, 7, -64.2], -1.45, 0.14, 4], do: { eli: ['stand', { yaw: 1.4, L: 'open', R: 'open', look: [39.4, 8, -66], mood: 'wow' }] } }],
       ['jona', '你走走看。', { mood: 'smile', cam: ['jona', -0.5, 0.08, 3], do: { jona: ['stand', { yaw: 0.2, L: 'hip', R: 'open', look: 'eli', mood: 'smile' }] } }],
       [null, '一、二、三……我走了二十幾步，才走到另一頭。', { cam: [[37.4, 7.4, -68], -1.35, 0.26, 11.5], do: { eli: [['go', [[38.2, -62], [38.5, -63.4], [36.7, -66], [38.3, -68], [38.3, -75]], { v: 1.5, look: null }], ['stand', { yaw: 0, L: 'cheer', R: 'cheer', mood: 'laugh' }]], jona: ['stand', { yaw: N, look: 'eli', L: 'hip', mood: 'happy' }] } }],
       ['eli', '這麼大，是怎麼搬來的？', { mood: 'wow', cam: [[37.8, 7, -66], -0.9, 0.16, 5], do: { eli: [['stand', { at: [37.6, -68.4, 0] }], ['go', [[37.5, -66.6]], { v: 1.3 }], ['stand', { yaw: 0.2, look: 'jona', mood: 'wow' }]] } }],

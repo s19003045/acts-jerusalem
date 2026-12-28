@@ -13,7 +13,7 @@ export const BASE = {
   // 一跛一跛地走
   limp(f, c) { const S = 0.24 * f.s, p = (c.d / (2 * S)) * TAU, l = max(0, sin(p)); f.hy = (HIP - 0.03) * f.s; f.body(f.hy - l * 0.03, { roll: l * 0.1, side: -l * 0.1, lean: c.lean + 0.1, twist: c.twist * 0.6 }); for (const [k, s] of [['L', 0], ['R', PI]]) { const a = p + s, sw = cos(a) > 0; f.foot(k, (k === 'L' ? 1 : -1) * 0.07 * f.s, sw ? cos(a) * 0.05 * f.s : 0, sin(a) * S * (k === 'L' ? 0.5 : 0.34), { out: 0.12 }); } f.step = sin(p) * 0.6; },
   // 盤腿坐在墊子上；seat 是坐的高度
-  sit(f, c) { const b = sin(c.T * 1.6 + f.phase); f.hy = (c.o.seat ?? 0.05) + 0.13 * f.s; f.body(f.hy, { lean: c.lean + 0.06 + b * 0.012 + c.nod, pitch: -0.04, twist: c.twist }); both((k, s) => f.foot(k, -s * 0.06 * f.s, (c.o.seat ?? 0.05) * 0.4, (0.2 + (s > 0 ? 0.03 : -0.02)) * f.s, { knee: 3.4, out: 1.2 })); },
+  sit(f, c) { f.lap = 1; const b = sin(c.T * 1.6 + f.phase); f.hy = (c.o.seat ?? 0.05) + 0.13 * f.s; f.body(f.hy, { lean: c.lean + 0.06 + b * 0.012 + c.nod, pitch: -0.04, twist: c.twist }); both((k, s) => f.foot(k, -s * 0.06 * f.s, (c.o.seat ?? 0.05) * 0.4, (0.2 + (s > 0 ? 0.03 : -0.02)) * f.s, { knee: 3.4, out: 1.2 })); },
   // 坐在長凳、台階或矮牆上
   bench(f, c) { const b = sin(c.T * 1.6 + f.phase), seat = c.o.seat ?? 0.42; f.hy = seat + 0.085 * f.s; f.body(f.hy, { z: -0.02, lean: c.lean + 0.05 + b * 0.012 + c.nod, pitch: -0.06, twist: c.twist }); const low = f.hy - 0.5 * f.s, sw = low > 0.03 ? sin(c.T * 3 + f.phase) * 0.05 : 0; both((k, s) => f.foot(k, s * 0.09 * f.s, max(0, low), (0.28 + s * (0.02 + sw)) * f.s, { knee: 0.12 })); },
   // 蹲下、單膝跪
@@ -96,7 +96,7 @@ export const MOOD = { smile: { smile: 1, happy: 0, brow: 0.15, tilt: 0 }, happy:
 
 // 把一個人在某一刻的姿勢擺好。舞台上的人、路上的人都用這個
 export function pose(f, base, o, c, { mood = 'smile', talk = false, ly = 0, lp = 0, m = 0 } = {}) {
-  const F = MOOD[mood] ?? MOOD.smile, now = c.T; f.up = 0; f.tip = 0; f.grip.L = f.grip.R = 0; f.air = 0; Object.assign(c, { o, base, talk, lean: (o.lean ?? f.lean ?? 0.02), nod: talk ? sin(now * 5.2) * 0.022 : 0, twist: ly * 0.3, old: (f.lean ?? 0) > 0.1, low: base === 'sit' || base === 'bench' || base === 'lame' || base === 'kneel' }); if (mood === 'laugh') c.nod += sin(now * 14) * 0.028 - 0.05;
+  const F = MOOD[mood] ?? MOOD.smile, now = c.T; f.up = 0; f.tip = 0; f.lap = 0; f.grip.L = f.grip.R = 0; f.air = 0; Object.assign(c, { o, base, talk, lean: (o.lean ?? f.lean ?? 0.02), nod: talk ? sin(now * 5.2) * 0.022 : 0, twist: ly * 0.3, old: (f.lean ?? 0) > 0.1, low: base === 'sit' || base === 'bench' || base === 'lame' || base === 'kneel' }); if (mood === 'laugh') c.nod += sin(now * 14) * 0.028 - 0.05;
   (BASE[base] ?? BASE.stand)(f, c); const move = base === 'walk' || base === 'limp', def = move ? (o.run ? 'run' : 'swing') : c.low ? 'lap' : base === 'pray' ? 'fold' : base === 'jump' ? 'cheer' : base === 'dance' ? 'clap' : 'rest';
   for (const k of 'RL') { let a = o[k] ?? def; if ((a === 'swing' || a === 'run') && !move) a = 'rest'; if (talk && o.g && (k === 'R' || o.g === 'ask' || o.g === 'raise')) a = o.g; (ARM[a] ?? ARM.rest)(f, k, c); }
   const still = F.sleep || base === 'lie' ? 0.3 : 1; f.look(Math.max(-0.6, Math.min(0.8, lp - f.up + c.nod * 1.4 + sin(now * 0.7 + f.phase) * 0.02 * still - c.lean * 0.5 + (F.sleep ? 0.22 : 0) - (base === 'lie' ? 0.1 : 0))), Math.max(-0.98, Math.min(0.98, ly * 0.72)) + sin(now * 0.43 + f.phase * 2) * 0.05 * still, sin(now * 0.5 + f.phase) * 0.03 * still + (talk ? sin(now * 2.6) * 0.04 : 0) + (mood === 'laugh' ? sin(now * 14) * 0.02 : 0) + (c.song >= 0 ? sin(c.song * 1.805) * 0.07 : 0));

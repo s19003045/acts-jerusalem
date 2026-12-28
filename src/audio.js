@@ -37,6 +37,7 @@ export function makeAudio() {
   }
   return {
     get on() { return on; }, set on(v) { on = v; try { localStorage.setItem(KEY, v ? '1' : '0'); } catch { /* 不能存就算了 */ } apply(); }, begin() { if (!c) boot(); else if (on) c.resume(); }, get ctx() { return c; }, get tune() { return song?.mood; },
+    rest(v) { if (c && on) v ? c.suspend() : c.resume(); }, // 切到別的分頁就停
     set(o) { st = { ...st, ...o }; if (c) mood(); },
     // 站在哪裡，就聽到哪裡的聲音
     update(dt, m) { me = m; if (!c || !on || (this.k = (this.k ?? 0) + dt) < 0.2) return; this.k = 0; const N = m.night > 0.5, busy = st.day === 6 ? 0.12 : N ? 0.1 : st.day === 0 || st.day === 1 || st.day === 4 ? 1 : 0.65, high = m.r > 100, W = { x: m.x, y: m.y, z: m.z }; ramp(bed.gain, (tale ? (m.talk ? 0.3 : 0.6) : 0.8) * (choir ? 0 : m.wind > 0.1 || m.quake > 0.1 ? 0.15 : 1), choir ? 1.2 : 2); /* 有人唱歌就只聽歌聲，兩首曲子不要疊在一起 */ if (choir) ramp(choir.all.gain, m.talk ? 1.8 : 3, 1.5); ramp(wind.gain, high ? 0.045 : 0.014, 2); ramp(storm.gain, m.wind * 0.34, 0.5); if (m.wind > 0.02) stormF.frequency.setTargetAtTime(380 + 420 * m.wind + 180 * Math.sin(c.currentTime * 1.7), c.currentTime, 0.25); ramp(rumble.gain, m.quake * 1.5, 0.3); ramp(crowd.gain, busy * (high ? 0.05 : 0.34 * near(MARKET, 13) + 0.2 * near(PLAZA, 12) + 0.16 * near(TEMPLE, 15)) * (tale ? 0.45 : 1), 1.2); ramp(water.gain, 0.12 * near(WATER[0], 5) + 0.05 * near(WATER[1], 8), 1); ramp(fire.gain, st.day === 6 ? 0 : 0.14 * near(OVEN, 4), 1); ramp(cricket.gain, N ? (high ? 0.02 : 0.05) : 0, 2); void W; },

@@ -194,7 +194,13 @@ const EXTRA = {
   toga(T, L, G, c = '#f4ecda', stripe) { MANTLE.left(T, { ...L, mantleLen: -0.42 }, G, c, stripe); T.robe((b) => { b.line(0.6); for (let i = 0; i < 4; i++) { const k = i * 0.018; b.tube([[0.1, 0.4 - k * 0.2, 0.02], G.S(0.55, 0.26 - k, 0.032), G.S(-0.1, 0.13 - k, 0.036), G.S(-0.8, 0.06 - k, 0.034)], 0.0125, i % 2 ? c : dark(c, 0.94), { seg: 12, tube: 5 }); } }); },
 };
 
+// 盤腿坐下時，袍子攤在膝蓋上的那一片。平常縮成一點，坐下才出現
+export function lap(T, L) {
+  const { c, hem } = L.tunic, w = L.wide ?? 1, N = 26, M = 7, at = (i, j, off = 0) => { const a = (i / N) * TAU, v = j / M, q = Math.sin(v * PI * 0.56) / Math.sin(PI * 0.5), f = 1 + 0.05 * v * Math.sin(a * 6 + 0.8), s = Math.sin(a), k = Math.cos(a); return [s * (0.325 * w * q * f + off), 0.098 - v ** 2.5 * 0.225 - 0.012 * v * Math.cos(a * 2), 0.1 + k * ((k > 0 ? 0.235 : 0.2) * q * f + off)]; };
+  const net = (j0, j1, off) => { const P = [], I = []; for (let j = j0; j <= j1; j++) for (let i = 0; i <= N; i++) P.push(...at(i % N, j, off)); for (let j = 0; j < j1 - j0; j++) for (let i = 0; i < N; i++) { const q = j * (N + 1) + i, d = q + N + 1; I.push(q, d, d + 1, q, d + 1, q + 1); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); return g; };
+  T.on('extra', (b) => { b.line(0.8).add(net(0, M, 0), c, 0, 0, 0, { tint: 1 }); if (hem) b.line(0).add(net(M - 1, M, 0.004), hem); });
+}
 export function geometry(L) {
-  L.jaw ??= 0.16; if (/^(turban|mitre|cap|helmet)$/.test(L.hat?.[0]) && /^(curly|wavy|boy)$/.test(L.hair[0])) L = { ...L, hair: ['shaved', L.hair[1]] }; const T = new Tailor(); face(T, L); hands(T, L); feet(T, L); const G = tunic(T, L); if (L.belt) belt(T, L, G); if (L.mantle) MANTLE[L.mantle[0]](T, L, G, ...L.mantle.slice(1)); for (const [k, ...a] of L.extra ?? []) EXTRA[k](T, L, G, ...a); if (L.legs?.[0] === 'baggy') T.on('hip', (b) => b.ball(0.12, L.legs[1], 0, -0.02, 0, { seg: 10, scale: [1, 0.7, 0.85] })); return T.build();
+  L.jaw ??= 0.16; if (/^(turban|mitre|cap|helmet)$/.test(L.hat?.[0]) && /^(curly|wavy|boy)$/.test(L.hair[0])) L = { ...L, hair: ['shaved', L.hair[1]] }; const T = new Tailor(); face(T, L); hands(T, L); feet(T, L); const G = tunic(T, L); lap(T, L); if (L.belt) belt(T, L, G); if (L.mantle) MANTLE[L.mantle[0]](T, L, G, ...L.mantle.slice(1)); for (const [k, ...a] of L.extra ?? []) EXTRA[k](T, L, G, ...a); if (L.legs?.[0] === 'baggy') T.on('hip', (b) => b.ball(0.12, L.legs[1], 0, -0.02, 0, { seg: 10, scale: [1, 0.7, 0.85] })); return T.build();
 }
 export const dress = (id, L) => new Figure(id, geometry(L), { scale: L.scale ?? 1, sx: 0.14 * (L.wide ?? 1) });

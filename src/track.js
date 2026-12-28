@@ -16,7 +16,7 @@ export function compile(sc) {
   for (const [n, m] of Object.entries(sc.mobs ?? {})) mobs[n] = { ...m, tr: [[0, m.clip ?? 'stand', m.hidden ? 'hide' : 'here']] };
   if (sc.cam) cams.push([0, sc.cam, 0]); if (sc.hour !== undefined) hours.push([0, sc.hour]);
   sc.beats.forEach((b, i) => {
-    const [who, text, o = {}] = b, t0 = t; let end = t0 + (text ? readTime(text) : 0) + (o.d ?? 0); const made = [];
+    const [who, text, o = {}] = b, t0 = t; let end = t0 + (text ? readTime(text) : 0) + (o.plain ? readTime(o.plain) * 0.85 : 0) + (o.d ?? 0); const made = [];
     for (const [id, a] of Object.entries(o.do ?? {})) {
       const list = typeof a[0] === 'string' ? [a] : a, s = st[id]; if (!s) throw new Error(`${sc.id} 第 ${i + 1} 拍：${id} 不在這一幕`); let q = Math.max(t0, s.free);
       for (const act of list) {
@@ -30,7 +30,7 @@ export function compile(sc) {
     for (const [n, h] of Object.entries(o.give ?? {})) { if (!items[n]) items[n] = { kind: h?.[2] ?? n, tr: [[0, 'off']] }; if (h?.[2]) items[n].kind = h[2]; items[n].tr.push([t0 + (o.giveAt ?? 0), ...(h ? [h[0], h[1]] : ['off'])]); }
     for (const [n, c] of Object.entries(o.mob ?? {})) mobs[n].tr.push([t0, ...(Array.isArray(c) && (c[1] === 'here' || c[1] === 'gather' || c[1] === 'hide' || c[1] === 'leave') ? c : [c, 'here'])]);
     if (o.cam) cams.push([t0, o.cam, o.cut ? 0 : o.pan ?? 2.4]); if (o.hour !== undefined) hours.push([t0, o.hour]); if (o.gate !== undefined) gates.push([t0, o.gate]); for (const f of o.fx ? (Array.isArray(o.fx[0]) ? o.fx : [o.fx]) : []) fx.push([t0 + (f[2] ?? 0), f[1] ?? 4, f[0], f[3] ?? {}]);
-    const t1 = end; beats.push({ i, t: t0, t1, who, text, ref: o.ref, kind: o.kind ?? (who === 'v' ? 'verse' : o.ref ? 'near' : 'mine'), mood: o.mood, g: o.g, label: o.label, big: o.big }); t = t1 + (o.gap ?? 0.35);
+    const t1 = end; beats.push({ i, t: t0, t1, who, text, plain: o.plain, ref: o.ref, kind: o.kind ?? (who === 'v' ? 'verse' : o.ref ? 'near' : 'mine'), mood: o.mood, g: o.g, label: o.label, big: o.big }); t = t1 + (o.gap ?? 0.35);
   });
   for (const m of Object.values(mobs)) m.tr.sort((a, b) => a[0] - b[0]); for (const it of Object.values(items)) it.tr.sort((a, b) => a[0] - b[0]);
   const rides = {}; for (const id of Object.keys(tr)) if (id[0] === '_') { rides[id.slice(1)] = tr[id]; delete tr[id]; } // 車子另外放

@@ -4,7 +4,7 @@ import { MeshDepthMaterial, RGBADepthPacking } from 'three';
 import { painterly, ramp, skinInk, AIR, B, Q, V, PI, TAU, clamp, lerp, ang, dark } from './kit.js';
 import { simplify, twin, setLod } from './detail.js';
 import { Tailor, Figure, NAMES, HEAD } from './figure.js';
-import { geometry, gown } from './cast.js';
+import { geometry, gown, lap } from './cast.js';
 import { CROWD } from './looks.js';
 import { pose } from './acts.js';
 import { groundAt, push, lineAt, lineLen, rng, STREETS, STALLS, openOn, PLACES } from './plan.js';
@@ -40,7 +40,7 @@ function makeMats() {
 // 遠處的小人
 function tiny() {
   const q = Q.k; Q.k = 0.5; const T = new Tailor(), S = gown({ wide: 1, folds: 0 }).S; T.on('head', (b) => b.line(0).ball(0.2, '#c08a60', 0, HEAD, 0, { seg: 14 }).ball(0.214, '#ffffff', 0, HEAD + 0.03, -0.03, { seg: 14, tint: 0.6, scale: [1, 0.95, 0.95] }));
-  T.robe((b) => { b.line(0); const P = []; for (const [y0, y1] of [[-0.46, -0.05], [-0.05, 0.3], [0.3, 0.41]]) for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU, c = ((i + 1) / 9) * TAU, A = S(a, y0), C = S(c, y0), D = S(c, y1), E = S(a, y1); P.push(...A, ...C, ...D, ...A, ...D, ...E); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); b.add(g, '#ffffff', 0, 0, 0, { tint: 1 }); });
+  lap(T, { tunic: { c: '#ffffff' } }); T.robe((b) => { b.line(0); const P = []; for (const [y0, y1] of [[-0.46, -0.05], [-0.05, 0.3], [0.3, 0.41]]) for (let i = 0; i < 9; i++) { const a = (i / 9) * TAU, c = ((i + 1) / 9) * TAU, A = S(a, y0), C = S(c, y0), D = S(c, y1), E = S(a, y1); P.push(...A, ...C, ...D, ...A, ...D, ...E); } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.computeVertexNormals(); b.add(g, '#ffffff', 0, 0, 0, { tint: 1 }); });
   for (const k of 'LR') { T.limb(`u${k}`, `f${k}`, 0.19, [[0, 0.41], [0.035, 0.36], [0.05, 0.19], [0.05, 0], [0, -0.03]], '#e8dcc4', { seg: 10 }); T.on(`a${k}`, (b) => b.box(0.08, 0.05, 0.17, '#8a5a3c', 0, -0.085, 0.03)); T.on(`s${k}`, (b) => b.cyl(0.035, 0.03, 0.2, '#b98058', 0, -0.26, 0, { seg: 8 })); } Q.k = q; return T.build();
 }
 
@@ -72,7 +72,7 @@ export function makeCrowd(scene) {
         if (a.extra) { a.off = a.rank > share; if (a.off) continue; }
         /* 很遠或在畫面外的人，隔幾格才動一次 */ a.owe = (a.owe ?? 0) + real; const lazy = a.y !== undefined && !a.manual && !a.hush && a.dist > 46 && (turn + n++) % 4; if (!lazy) { const dt = a.owe; a.owe = 0;
         if (a.next && now > a.at) { a.clip = a.next; a.next = null; } let yaw = a.yaw;
-        if (a.manual) { /* 位置由故事決定 */ } else if (a.hush && now < a.hush) { yaw = Math.atan2(me.x - a.x, me.z - a.z); if (MOVE.has(a.clip)) { a.was ??= a.clip; a.clip = 'talk'; } }
+        if (a.manual) { /* 位置由故事決定 */ } else if (a.hush && now < a.hush) { const E = me ?? cam.position; yaw = Math.atan2(E.x - a.x, E.z - a.z); if (MOVE.has(a.clip)) { a.was ??= a.clip; a.clip = 'talk'; } }
         else { if (a.was) { a.clip = a.was; a.was = null; }
           if (a.line) { const lo = a.lo ?? 0, hi = a.hi ?? a.L; if (now < (a.idle ?? 0)) { a.was ??= a.clip; a.clip = 'stand'; } else { a.d += dt * a.v * a.dir; if (a.d > hi || a.d < lo) { a.dir *= -1; a.d = clamp(a.d, lo, hi); if (a.rest) a.idle = now + 1.5 + Math.random() * 6; } } const p = lineAt(a.line, a.d), s = a.side; const nx = Math.cos(p.yaw), nz = -Math.sin(p.yaw); let tx = p.x + nx * s, tz = p.z + nz * s; for (const [ox, oz, r] of ROUND) { const ex = tx - ox, ez = tz - oz, e = Math.hypot(ex, ez); if (e < r) { const k = e < 0.05 ? 1 : r / e; tx = ox + (e < 0.05 ? r : ex * k); tz = oz + ez * k; } } if (a.dist < 40) for (let i = -1; i < 2; i++) for (let j = -1; j < 2; j++) for (const o of posts.get(cell(tx + i * 2, tz + j * 2)) ?? NONE) { if (o.off) continue; const ex = tx - o.x, ez = tz - o.z, e = Math.hypot(ex, ez); if (e < 0.62 && e > 0.01) { tx += (ex / e) * (0.62 - e); tz += (ez / e) * (0.62 - e); } } const w = me ? Math.hypot(me.x - tx, me.z - tz) : 9; if (w < 0.9 && w > 0.01) { tx += ((tx - me.x) / w) * (0.9 - w); tz += ((tz - me.z) / w) * (0.9 - w); } const q = Math.min(1, dt * 5); a.x = a.x === undefined ? tx : a.x + (tx - a.x) * q; a.z = a.z === undefined ? tz : a.z + (tz - a.z) * q; yaw = p.yaw + (a.dir < 0 ? PI : 0); }
           else if (a.to) { const dx = a.to[0] - a.x, dz = a.to[1] - a.z, D = Math.hypot(dx, dz), s = a.v * dt; if (now < (a.start ?? 0)) { a.clip = a.idle ?? 'stand'; } else if (D < s + 0.05) { [a.x, a.z] = a.to; a.yaw = yaw = a.face ?? a.yaw; a.clip = a.then ?? 'listen'; a.to = null; if (a.gone) a.dead = true; } else { a.clip = a.go ?? 'walk'; yaw = Math.atan2(dx, dz); [a.x, a.z] = push(a.x + (dx / D) * s, a.z + (dz / D) * s, a.y ?? 9, 0.26); } }

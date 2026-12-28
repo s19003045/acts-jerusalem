@@ -12,6 +12,7 @@ const BONES = {
   tL: ['hip', 0.068, -0.01, 0], sL: ['tL', 0, -THIGH, 0], aL: ['sL', 0, -SHIN + 0.01, 0], tR: ['hip', -0.068, -0.01, 0], sR: ['tR', 0, -THIGH, 0], aR: ['sR', 0, -SHIN + 0.01, 0],
   eyes: ['head', 0, HEAD - 0.012, 0.165], happy: ['head', 0, HEAD - 0.012, 0.165], smile: ['head', 0, HEAD - 0.105, 0.17], open: ['head', 0, HEAD - 0.108, 0.168], bL: ['head', 0.074, HEAD + 0.052, 0.17], bR: ['head', -0.074, HEAD + 0.052, 0.17],
   L0: ['hL', 0, 0, 0], L1: ['hL', 0, 0, 0], L2: ['hL', 0, 0, 0], L3: ['hL', 0, 0, 0], R0: ['hR', 0, 0, 0], R1: ['hR', 0, 0, 0], R2: ['hR', 0, 0, 0], R3: ['hR', 0, 0, 0], extra: ['hip', 0, 0, 0],
+  /* 袍子的下半截跟著腿走，但有自己的骨頭：盤腿坐下時收進去，換成攤在膝上的那一片 */ kL: ['tL', 0, 0, 0], kR: ['tR', 0, 0, 0], jL: ['sL', 0, 0, 0], jR: ['sR', 0, 0, 0],
 };
 const NAMES = Object.keys(BONES), ID = Object.fromEntries(NAMES.map((n, i) => [n, i])), BIND = {};
 for (const n of NAMES) { const [p, x, y, z] = BONES[n], q = p ? BIND[p] : [0, 0, 0]; BIND[n] = [q[0] + x, q[1] + y, q[2] + z]; }
@@ -38,8 +39,8 @@ export class Tailor {
   robe(f) {
     return this.on('hip', f, (x, y) => {
       if (y > 0) { const t = ease((y + 0.02) / 0.16); return [['hip', 1 - t], ['chest', t]]; }
-      const t = ease(-y / 0.24), s = ease(0.5 + x / 0.2), u = ease((-y - 0.24) / 0.12) * 0.82; if (u <= 0) return [['hip', 1 - t], ['tL', t * s], ['tR', t * (1 - s)]];
-      return [['tL', s * (1 - u)], ['tR', (1 - s) * (1 - u)], ['sL', s * u], ['sR', (1 - s) * u]];
+      const t = ease(-y / 0.24), s = ease(0.5 + x / 0.2), u = ease((-y - 0.24) / 0.12) * 0.82; if (u <= 0) return [['hip', 1 - t], ['kL', t * s], ['kR', t * (1 - s)]];
+      return [['kL', s * (1 - u)], ['kR', (1 - s) * (1 - u)], ['jL', s * u], ['jR', (1 - s) * u]];
     });
   }
   build() { const g = merge(this.list); this.list.forEach((x) => x.dispose()); return g; }
@@ -89,6 +90,7 @@ export class Figure {
     for (const s of 'LR') for (let i = 0; i < 4; i++) this.bones[s + i].scale.setScalar(i === this.grip[s] ? 1 : 0.0001);
     const f = this.now, q = Math.min(1, dt * 11); for (const n in f) f[n] += (this.face[n] - f[n]) * q; this.blink -= dt; if (this.blink < -0.13) this.blink = 1.6 + ((sin(t * 7.3 + this.phase * 9) + 1) * 2.1); const shut = this.blink < 0 ? 0.1 : 1, h = f.happy > 0.5, B = this.bones;
     B.eyes.scale.set(1, h ? 0.0001 : shut * (f.sleep > 0.5 ? 0.08 : 1), h ? 0.0001 : 1); B.happy.scale.setScalar(h ? 1 : 0.0001); const o = f.open; B.open.scale.set(0.72 + o * 0.36, Math.max(0.0001, o), o > 0.06 ? 1 : 0.0001); B.smile.scale.setScalar(o > 0.12 ? 0.0001 : Math.max(0.55, Math.abs(f.smile))); B.smile.rotation.z = f.smile < 0 ? Math.PI : 0;
+    const L = (this.lapNow ?? 0) + ((this.lap ?? 0) - (this.lapNow ?? 0)) * k; this.lapNow = L; B.extra.scale.setScalar(L > 0.02 ? L : 0.0001); const K = L > 0.02 ? Math.max(0.0001, 1 - L) : 1; B.kL.scale.setScalar(K); B.kR.scale.setScalar(K); B.jL.scale.setScalar(K); B.jR.scale.setScalar(K); // 盤腿坐下時，蓋住膝蓋的那片袍子
     for (const [n, s] of [['bL', 1], ['bR', -1]]) { B[n].position.y = BONES[n][2] + f.brow * 0.02; B[n].rotation.z = s * f.tilt * 0.35; }
   }
   // 手掌現在的世界座標

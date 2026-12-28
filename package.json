@@ -7,7 +7,8 @@
     "dev": "vite --port 5196 --strictPort",
     "build": "vite build",
     "preview": "vite preview --port 5197 --strictPort",
-    "check": "node scripts/check.mjs"
+    "check": "node scripts/check.mjs",
+    "smoke": "node scripts/smoke.mjs"
   },
   "dependencies": {
     "three": "^0.171.0"

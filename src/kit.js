@@ -22,7 +22,7 @@ export const ramp = (() => {
 })();
 
 // 全部材質共用的環境參數
-export const AIR = { rim: { value: new THREE.Color('#ffcf8a') }, rimK: { value: 0.35 }, time: { value: 0 }, near: { value: 0 }, wind: { value: 1 }, night: { value: 0 } };
+export const AIR = { rim: { value: new THREE.Color('#ffcf8a') }, rimK: { value: 0.35 }, /* 夜裡跟著鏡頭的一點暖光，只照人 */ fill: { value: new THREE.Color(0, 0, 0) }, time: { value: 0 }, near: { value: 0 }, wind: { value: 1 }, night: { value: 0 } };
 // 走進去的時候，貼到眼前的人會化開，不會整張臉塞滿畫面
 const MELT = (d) => `if (uNear > 0.5) { float q = ${d}; if (q < 0.7 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > smoothstep(0.4, 0.68, q)) discard; }`;
 const GRAIN = (() => { const n = 32, d = new Uint8Array(n ** 3); let q = 7; for (let i = 0; i < d.length; i++) { q = (Math.imul(q, 1664525) + 1013904223) >>> 0; d[i] = q >>> 24; } const t = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RedFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return { value: t }; })();
@@ -57,23 +57,23 @@ const BRICK = (h, w) => `
   diffuseColor.rgb *= 1.0 + 0.1 * vis * smoothstep(0.1, 0.03, ff.y - hh + 0.1) * (1.0 - seam);`;
 export function painterly(mat, { grain = 1, rim = false, bind = false, melt = rim, brick, sway = 0, extra = '' } = {}) {
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uRim: AIR.rim, uRimK: AIR.rimK, uNear: AIR.near, uT: AIR.time, uWind: AIR.wind, uGrain: GRAIN });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vPw; varying vec3 vPn; varying vec3 vWn; uniform float uT, uWind;')
+    Object.assign(sh.uniforms, { uRim: AIR.rim, uRimK: AIR.rimK, uFill: AIR.fill, uNear: AIR.near, uT: AIR.time, uWind: AIR.wind, uGrain: GRAIN });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vPw; varying vec3 vPn; varying vec3 vWn; uniform float uT, uWind;${rim && melt ? ' attribute float ol; varying float vOl;' : ''}`)
       .replace('#include <project_vertex>', `
-        vec4 pw = vec4(transformed, 1.0); vWn = objectNormal;
+        vec4 pw = vec4(transformed, 1.0); vWn = objectNormal; ${rim && melt ? 'vOl = ol;' : ''}
         #ifdef USE_INSTANCING
           pw = instanceMatrix * pw; vWn = mat3(instanceMatrix) * vWn;
         #endif
         vWn = mat3(modelMatrix) * vWn;
         pw = modelMatrix * pw; ${sway ? `{ float k = ${sway.toFixed(3)} * uWind; vec3 q = vec3(sin(uT * 1.7 + pw.x * 0.6 + pw.z * 0.4) + 0.4 * sin(uT * 4.1 + pw.x * 2.3), 0.35 * sin(uT * 2.3 + pw.z), cos(uT * 1.4 + pw.z * 0.7)) * k; pw.xyz += q; }` : ''}
         vPw = pw.xyz; vPn = ${bind ? 'position' : 'vPw'}; vec4 mvPosition = viewMatrix * pw; gl_Position = projectionMatrix * mvPosition;`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vPw; varying vec3 vPn; varying vec3 vWn; uniform vec3 uRim; uniform float uRimK, uNear, uT;${NOISE}`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vPw; varying vec3 vPn; varying vec3 vWn; uniform vec3 uRim, uFill; uniform float uRimK, uNear, uT;${rim && melt ? ' varying float vOl;' : ''}${NOISE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         { float a = vn(vPn * vec3(1.1, 1.7, 1.1)), b = vn(vPn * vec3(7.0, 3.4, 7.0) + 9.0), c = ${brick ? 'vn(vPn * 0.23 + 4.0)' : 'vn(vPn * vec3(26.0, 11.0, 26.0))'};
           float n = a * 0.5 + b * 0.32 + c * 0.18 - 0.5;
           diffuseColor.rgb *= 1.0 + n * ${(0.34 * grain).toFixed(3)} * vec3(0.95, 1.05, 1.15); ${brick ? BRICK(...brick) : ''} ${extra} }`)
       .replace('#include <opaque_fragment>', `${melt ? MELT('length(vViewPosition)') : ''}
-        ${rim ? '{ float rk = pow(1.0 - clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), 2.6); outgoingLight += uRim * rk * uRimK * diffuseColor.rgb * 1.6; }' : ''}
+        ${rim ? `{ float nv = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), rk = pow(1.0 - nv, 2.6)${melt ? ' * smoothstep(0.0, 0.3, vOl)' : ''}; /* 眼睛、腮紅、鼻子這些沒有描邊的小零件，也不加邊光，臉才乾淨 */ outgoingLight += (uRim * rk * uRimK * 1.6 + uFill * (0.45 + 0.55 * nv) * smoothstep(17.0, 4.0, length(vViewPosition))) * diffuseColor.rgb; }` : ''}
         #include <opaque_fragment>`);
   };
   mat.customProgramCacheKey = () => `p${grain}${rim}${bind}${melt}${brick}${sway}${extra.length}`; return mat;
