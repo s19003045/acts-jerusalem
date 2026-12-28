@@ -33,7 +33,8 @@ export function compile(sc) {
     const t1 = end; beats.push({ i, t: t0, t1, who, text, ref: o.ref, kind: o.kind ?? (who === 'v' ? 'verse' : o.ref ? 'near' : 'mine'), mood: o.mood, g: o.g, label: o.label, big: o.big }); t = t1 + (o.gap ?? 0.35);
   });
   for (const m of Object.values(mobs)) m.tr.sort((a, b) => a[0] - b[0]); for (const it of Object.values(items)) it.tr.sort((a, b) => a[0] - b[0]);
-  return { id: sc.id, sc, len: t + (sc.tail ?? 1.4), beats, tracks: tr, cams, fx, hours, gates, mobs, items };
+  const rides = {}; for (const id of Object.keys(tr)) if (id[0] === '_') { rides[id.slice(1)] = tr[id]; delete tr[id]; } // 車子另外放
+  return { id: sc.id, sc, len: t + (sc.tail ?? 1.4), beats, rides, tracks: tr, cams, fx, hours, gates, mobs, items };
 }
 
 export function whereAt(segs, t) {
@@ -47,7 +48,7 @@ export const last = (list, t) => { let r = null; for (const e of list) if (e[0] 
 const hash = (a, b = 0) => { const v = Math.sin(a * 127.1 + b * 311.7 + 3.3) * 43758.5453; return v - Math.floor(v); };
 export function mobPlan(show, name) {
   const m = show.mobs[name], out = [], keep = [], seed = [...(show.id + name)].reduce((a, c) => a * 31 + c.charCodeAt(0), 7) % 9973; let k = 0; const R = () => hash(seed, ++k);
-  for (const segs of Object.values(show.tracks)) for (const s of segs) if (s.base !== 'off') { if (s.P) for (let i = 0; i < s.P.length; i += 2) keep.push(s.P[i]); keep.push([s.x, s.z]); }
+  for (const segs of [...Object.values(show.tracks), ...Object.values(show.rides)]) for (const s of segs) if (s.base !== 'off') { if (s.P) for (let i = 0; i < s.P.length; i += 2) keep.push(s.P[i]); keep.push([s.x, s.z]); }
   for (const [n, o] of Object.entries(show.mobs)) if (n !== name && o.plan) for (const p of o.plan) keep.push([p.x, p.z]);
   const ok = (x, z) => !keep.some((p) => Math.hypot(p[0] - x, p[1] - z) < 0.62) && !out.some((p) => Math.hypot(p.x - x, p.z - z) < (m.gap ?? 0.66)) && !(m.not ?? []).some(([a, b, c, d]) => x > a && x < b && z > c && z < d);
   if (m.spots) { m.plan = m.spots.slice(0, m.n ?? 99).map((p, i) => ({ i, type: m.types[Math.floor(R() * m.types.length)], r: R(), late: R(), from: [p.x, p.z], to: [p.x, p.z], ...p })); return m.plan; }

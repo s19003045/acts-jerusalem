@@ -1,13 +1,13 @@
 // 走進去：用眼睛的高度自己走。電腦用 WASD 和滑鼠拖曳，手機用左下角搖桿；點地上也會走過去
 import { V, clamp, ease, PI, ang } from './kit.js';
-import { WALLS, GATES, groundAt, push, toLine } from './plan.js';
+import { WALLS, GATES, groundAt, push, siteAt, toLine } from './plan.js';
 
 const EYE = 1.2, KEYS = { KeyW: [0, 1], ArrowUp: [0, 1], KeyS: [0, -1], ArrowDown: [0, -1], KeyA: [-1, 0], KeyD: [1, 0] };
 export function makeWalk(camera, dom, stick) {
   const p = V(22, 4.5, 55), v = V(), keys = new Set(), W = { on: false, p, yaw: 0, pitch: -0.05, enter: 0, stage: null, crowd: null, tap: null, moved: 0, run: false, face: null, hop: 0 }; let look = null, joy = null, dragged = 0, down = null, bob = 0, goal = null, stuck = 0, eye = EYE, from = null;
   // 這一步能不能走：牆、房子、太高的落差、城牆、人
   function step(dx, dz) {
-    let x = p.x + dx, z = p.z + dz; [x, z] = push(x, z, p.y, 0.27); const wall = (L) => toLine(L, x, z) < 1.75; if (WALLS.some(wall) && !GATES.some(([a, b]) => Math.hypot(a - x, b - z) < 3.4)) return; const y = groundAt(x, z, p.y); if (y - p.y > 0.62 || p.y - y > 1.3) { if (dx && dz) { step(dx, 0); step(0, dz); } return; } if (x < -118 || x > 190 || z < -168 || z > 150) return;
+    let x = p.x + dx, z = p.z + dz; [x, z] = push(x, z, p.y, 0.27); const wall = (L) => toLine(L, x, z) < 1.75; if (WALLS.some(wall) && !GATES.some(([a, b]) => Math.hypot(a - x, b - z) < 3.4)) return; const y = groundAt(x, z, p.y); if (y - p.y > 0.62 || p.y - y > 1.3) { if (dx && dz) { step(dx, 0); step(0, dz); } return; } const B = siteAt(p.x, p.z)?.box ?? [-118, 190, -168, 150]; if (x < B[0] || x > B[1] || z < B[2] || z > B[3]) return;
     const near = (px, pz, py, r) => { if (Math.abs(py - p.y) > 1.2) return; const a = x - px, b = z - pz, d = Math.hypot(a, b); if (d < r && d > 1e-3) { x = px + (a / d) * r; z = pz + (b / d) * r; } }; for (const f of Object.values(W.stage.fig)) if (f.on) near(f.root.position.x, f.root.position.z, f.root.position.y, 0.46); for (const a of W.crowd.list) if (!a.off && !a.line && a.dist < 9) near(a.x, a.z, a.y, 0.42); [x, z] = push(x, z, p.y, 0.22); const g = groundAt(x, z, p.y); if (Math.abs(g - p.y) > 1.3) return; W.moved += Math.hypot(x - p.x, z - p.z); p.x = x; p.z = z;
   }
   addEventListener('keydown', (e) => { if (!W.on || e.target.closest?.('input,textarea') || e.metaKey || e.ctrlKey) return; if (KEYS[e.code]) { keys.add(e.code); goal = null; e.preventDefault(); } if (e.code === 'ShiftLeft') W.run = true; if (e.code === 'Space' && !W.hop) { W.hop = 1; e.preventDefault(); } }); addEventListener('keyup', (e) => { keys.delete(e.code); if (e.code === 'ShiftLeft') W.run = false; }); addEventListener('blur', () => keys.clear());

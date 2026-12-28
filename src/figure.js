@@ -56,7 +56,7 @@ export class Figure {
     for (const m of [this.mesh, this.line]) { m.bind(sk, new THREE.Matrix4()); m.frustumCulled = false; m.raycast = () => {}; } this.mesh.castShadow = true; this.mesh.receiveShadow = true;
     const hit = new THREE.Mesh(new THREE.CapsuleGeometry(0.24, 0.95, 3, 8), new THREE.MeshBasicMaterial({ visible: false })); hit.position.y = 0.72; hit.userData.person = id; this.rig.add(hit); this.hit = hit;
     this.keys = NAMES.slice(0, 15); this.goal = Object.fromEntries(this.keys.map((n) => [n, { p: V(...BONES[n].slice(1)), q: new THREE.Quaternion() }])); this.goal.uL.p.x = sx; this.goal.uR.p.x = -sx;
-    this.m = new THREE.Matrix4(); this.n = new THREE.Matrix4(); this.face = { smile: 1, open: 0, happy: 0, brow: 0, tilt: 0 }; this.now = { ...this.face }; this.phase = (id.length * 1.7 + id.charCodeAt(0) * 0.37 + id.charCodeAt(1) * 0.11) % TAU; this.blink = 0; this.grip = { L: 0, R: 0 };
+    this.m = new THREE.Matrix4(); this.n = new THREE.Matrix4(); this.face = { smile: 1, open: 0, happy: 0, brow: 0, tilt: 0, sleep: 0 }; this.now = { ...this.face }; this.phase = (id.length * 1.7 + id.charCodeAt(0) * 0.37 + id.charCodeAt(1) * 0.11) % TAU; this.blink = 0; this.grip = { L: 0, R: 0 };
   }
   // 離多遠，就畫多細
   lod(d) { const l = fit(Math.max(0, d - 0.4)); if (l === this.l) return; this.l = this.mesh.userData.l = l; setLod(this.mesh.geometry, l); setLod(this.line.geometry, Math.max(1, l)); }
@@ -88,7 +88,7 @@ export class Figure {
     for (const n of this.keys) { const b = this.bones[n], g = this.goal[n]; b.quaternion.slerp(g.q, k); if (n === 'hip') b.position.lerp(g.p, k); }
     for (const s of 'LR') for (let i = 0; i < 4; i++) this.bones[s + i].scale.setScalar(i === this.grip[s] ? 1 : 0.0001);
     const f = this.now, q = Math.min(1, dt * 11); for (const n in f) f[n] += (this.face[n] - f[n]) * q; this.blink -= dt; if (this.blink < -0.13) this.blink = 1.6 + ((sin(t * 7.3 + this.phase * 9) + 1) * 2.1); const shut = this.blink < 0 ? 0.1 : 1, h = f.happy > 0.5, B = this.bones;
-    B.eyes.scale.set(1, h ? 0.0001 : shut * (f.sleep > 0.5 ? 0.08 : 1), h ? 0.0001 : 1); B.happy.scale.setScalar(h ? 1 : 0.0001); const o = f.open; B.open.scale.set(0.72 + o * 0.36, Math.max(0.0001, o), o > 0.06 ? 1 : 0.0001); B.smile.scale.setScalar(o > 0.12 ? 0.0001 : Math.max(0.55, f.smile));
+    B.eyes.scale.set(1, h ? 0.0001 : shut * (f.sleep > 0.5 ? 0.08 : 1), h ? 0.0001 : 1); B.happy.scale.setScalar(h ? 1 : 0.0001); const o = f.open; B.open.scale.set(0.72 + o * 0.36, Math.max(0.0001, o), o > 0.06 ? 1 : 0.0001); B.smile.scale.setScalar(o > 0.12 ? 0.0001 : Math.max(0.55, Math.abs(f.smile))); B.smile.rotation.z = f.smile < 0 ? Math.PI : 0;
     for (const [n, s] of [['bL', 1], ['bR', -1]]) { B[n].position.y = BONES[n][2] + f.brow * 0.02; B[n].rotation.z = s * f.tilt * 0.35; }
   }
   // 手掌現在的世界座標

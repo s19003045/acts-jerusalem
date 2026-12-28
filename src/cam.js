@@ -1,7 +1,7 @@
 // 鏡頭：三種高度，每一種都能轉一整圈、拉近拉遠、平移。演故事時由劇本帶，你一拖曳就讓給你
 import * as THREE from 'three';
 import { V, clamp, ease, lerp, PI, TAU, ang } from './kit.js';
-import { blocked, lidded, land } from './plan.js';
+import { blocked, lidded, land, siteAt } from './plan.js';
 
 // at 看著哪裡、az 方位、el 仰角、r 多遠；els、rs 是能轉和拉的範圍；box 是能平移到多遠
 export const HEIGHTS = {
@@ -12,7 +12,7 @@ export const HEIGHTS = {
 export function makeRig(camera, dom) {
   const cur = { t: V(...HEIGHTS.street.at), az: 0.4, el: 0.6, r: 60 }, goal = { t: cur.t.clone(), az: cur.az, el: cur.el, r: cur.r }, vel = { az: 0, el: 0 }; let key = 'street', move = null, lift = 0, idle = 99, on = true, held = false, fov = 38; const tmp = V(), look = V(), P = new Map(); let pinch = null, dragged = 0, down = null;
   const cb = { tap: null, touch: null }, H = () => HEIGHTS[key], wide = () => { const a = camera.aspect, k = Math.tan((fov * PI) / 360); return (Math.atan(k * clamp(1.42 / a, 1, 1.72)) * 360) / PI; };
-  const bound = () => { const h = H(), b = h.box; goal.el = clamp(goal.el, h.els[0], h.els[1]); goal.r = clamp(goal.r, h.rs[0], h.rs[1]); goal.t.x = clamp(goal.t.x, b[0], b[1]); goal.t.z = clamp(goal.t.z, b[2], b[3]); };
+  const bound = () => { const h = H(), b = siteAt(cur.t.x, cur.t.z)?.box ?? h.box; goal.el = clamp(goal.el, h.els[0], h.els[1]); goal.r = clamp(goal.r, h.rs[0], h.rs[1]); goal.t.x = clamp(goal.t.x, b[0], b[1]); goal.t.z = clamp(goal.t.z, b[2], b[3]); };
   const hold = () => { idle = 0; held = true; if (move) { move = null; copy(goal, cur); } cb.touch?.(); };
   const copy = (a, b) => { a.t.copy(b.t); a.az = b.az; a.el = b.el; a.r = b.r; };
   function pan(dx, dy) { const s = (2 * cur.r * Math.tan((camera.fov * PI) / 360)) / dom.clientHeight, c = Math.cos(cur.az), n = Math.sin(cur.az); goal.t.x += (-dx * c - (dy * n) / Math.max(0.35, Math.sin(cur.el))) * s; goal.t.z += (dx * n - (dy * c) / Math.max(0.35, Math.sin(cur.el))) * s; if (key !== 'sky') goal.t.y += (clamp(land(goal.t.x, goal.t.z) + 1, goal.t.y - 3, 30) - goal.t.y) * 0.02; bound(); }

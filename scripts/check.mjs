@@ -12,7 +12,7 @@ let bad = 0, warn = 0; const err = (id, m) => { bad++; console.log(`✗ ${id} ${
 const clean = (s) => s.replace(/（[^）]*）/g, '').replace(/[\s　「」『』，。；：！？、─…]/g, ''); let verses = 0, lines = 0, total = 0;
 const verbose = process.argv.includes('-v');
 
-const LIVE = [0, 1, 2, 3, 4, 5, 6].flatMap((d) => [daily(d, false), daily(d, true)]);
+const LIVE = DAYS.map((_, d) => d).flatMap((d) => [daily(d, false), daily(d, true)]);
 for (const sc of [...SCENES, ...LIVE]) {
   let c; try { c = compile(sc); } catch (e) { err(sc.id, e.message); continue; } total += sc.live ? 0 : c.len; if (sc.live) c.len = 1; const kinds = new Set(Object.values(c.items).map((i) => i.kind));
   for (const id of Object.keys(c.tracks)) { if (!LOOK.has(id)) err(sc.id, `沒有這個人的造型：${id}`); if (people && !people.PEOPLE[id]) err(sc.id, `people.js 沒有介紹：${id}`); }

@@ -7,7 +7,7 @@ import { LOOK } from './looks.js';
 import { makeProp } from './props.js';
 import { whereAt, last, mobPlan, mobAt, ang } from './track.js';
 
-const BUSY = new Set(['point', 'reach', 'grab', 'knead', 'carve', 'hug', 'break', 'scroll', 'blow']), REST = new Set(['pray', 'sad', 'cry']), tmp = V(), T2 = V(), E = new THREE.Euler(), tint = (h) => new THREE.Color().setHSL(h[0], h[1], h[2]);
+const BUSY = new Set(['point', 'reach', 'grab', 'knead', 'carve', 'hug', 'break', 'scroll', 'blow']), REST = new Set(['pray', 'sad', 'cry', 'grief']), tmp = V(), T2 = V(), E = new THREE.Euler(), tint = (h) => new THREE.Color().setHSL(h[0], h[1], h[2]);
 const CLOTH = ['#e8dcc0', '#d9c39a', '#b98a62', '#a8604a', '#94504a', '#8f9a70', '#6a857e', '#7a93a2', '#8f8198', '#cfae74', '#c2a08c', '#8a7a68', '#f0e6d0', '#a4b4a6'].map((c) => new THREE.Color(c));
 
 export class Stage {
