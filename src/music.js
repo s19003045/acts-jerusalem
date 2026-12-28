@@ -1,33 +1,73 @@
-// 音樂：小豎琴（基諾珥琴）、木笛、手鼓。旋律都是自己寫的，要換曲子改這裡
-const STEP = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
-export const midi = (n) => { const m = /^([A-G])(#|b)?(\d)$/.exec(n); return 12 * (+m[3] + 1) + STEP[m[1]] + (m[2] === '#' ? 1 : m[2] === 'b' ? -1 : 0); }, hz = (m) => 440 * 2 ** ((m - 69) / 12);
-// 旋律：音名:拍數，r 是休止，| 分小節。和音：每小節一組要撥的音
-const mel = (s) => s.trim().split('|').map((b) => b.trim().split(/\s+/).map((x) => { const [n, d] = x.split(':'); return [n === 'r' ? null : midi(n), +d]; })), arp = (s) => s.trim().split('|').map((b) => b.trim().split(/\s+/).map(midi));
-const Dm = 'D3 A3 D4 F4', C = 'C3 G3 C4 E4', Bb = 'Bb2 F3 Bb3 D4', Gm = 'G2 D3 G3 Bb3', Am = 'A2 E3 A3 C4', F = 'F2 C3 F3 A3', G = 'G2 D3 G3 B3', Em = 'E3 B3 E4 G4', ch = (...a) => arp(a.join('|'));
-// 清早的街上：D 調的多利安調式，走路的速度
-const A1 = mel('D4:1 F4:.5 G4:.5 A4:1 r:1|C5:.5 B4:.5 A4:1 G4:2|F4:1 G4:.5 A4:.5 G4:.5 F4:.5 E4:1|D4:3 r:1|D4:1 F4:.5 G4:.5 A4:1 D5:1|C5:.5 B4:.5 A4:1 B4:2|A4:.5 G4:.5 F4:1 E4:1 F4:.5 E4:.5|D4:3 r:1'), A1c = ch(Dm, G, F, Dm, Dm, G, Am, Dm);
-const A2 = mel('A4:1 C5:.5 D5:.5 E5:1 D5:1|C5:.5 B4:.5 A4:1 G4:2|A4:1 C5:.5 D5:.5 E5:.5 F5:.5 E5:1|D5:3 r:1|D5:.5 C5:.5 B4:1 A4:.5 G4:.5 A4:1|F4:.5 G4:.5 A4:1 G4:2|F4:.5 E4:.5 D4:1 E4:.5 F4:.5 E4:1|D4:3 r:1'), A2c = ch(Am, G, Am, Dm, G, F, Am, Dm);
-// 晚上的院子：慢的三拍
-const B1 = mel('A4:2 G4:1|F4:2 E4:1|D4:1 E4:1 F4:1|E4:3|A4:2 C5:1|Bb4:2 A4:1|G4:1 F4:1 E4:1|D4:3'), B1c = ch(Dm, Bb, Gm, Am, F, Gm, Am, Dm);
-const B2 = mel('D5:2 C5:1|A4:2 G4:1|Bb4:1 A4:1 G4:1|A4:3|D5:2 C5:1|A4:1 G4:1 F4:1|E4:2 F4:.5 E4:.5|D4:3'), B2c = ch(Dm, F, Gm, Am, Bb, F, Am, Dm);
-// 安息日：很慢，留很多空白
-const S1 = mel('G4:2 A4:1 B4:1|D5:3 r:1|C5:2 B4:1 A4:1|G4:3 r:1|E4:2 G4:1 A4:1|B4:3 r:1|A4:2 G4:1 E4:1|G4:4'), S1c = ch(G, G, C, G, Em, G, Am, G);
-const SONGS = { day: [{ bpm: 92, n: 4, drum: 1, parts: [[null, A1c.slice(0, 4)], [A1, A1c, 'lyre'], [A1, A1c, 'flute'], [A2, A2c, 'flute'], [A1, A1c, 'lyre'], [null, A2c.slice(4)]] }], night: [{ bpm: 78, n: 3, drum: 0.5, parts: [[null, B1c.slice(0, 4)], [B1, B1c, 'lyre'], [B2, B2c, 'flute'], [B1, B1c, 'flute'], [null, B2c.slice(4)]] }], rest: [{ bpm: 66, n: 4, drum: 0, parts: [[null, S1c.slice(0, 2)], [S1, S1c, 'lyre'], [S1, S1c, 'flute'], [null, S1c.slice(4)]] }] };
-// 大家一起唱的歌（屋頂上的歌、七盞燈）
-export const HYMN = mel('D4:1 F4:1 G4:1|A4:2 A4:1|C5:1 B4:1 A4:1|G4:3|A4:1 G4:1 F4:1|E4:2 F4:1|E4:1 D4:1 C4:1|D4:3');
-// 撥弦：一小段雜訊在弦上來回跑，每跑一圈就暗一點、小一點
-function string(sr, f, dur, { t60, dark, pick, soft }) {
-  const N = sr / f, S = Math.round(dur * sr), y = new Float32Array(S), M = Math.ceil(N) + 2, ex = new Float32Array(M), g = 10 ** (-3 / (f * t60)); let lp = 0; for (let i = 0; i < M - 2; i++) { lp += (Math.random() * 2 - 1 - lp) * soft; ex[i] = lp; } const pk = Math.max(1, Math.round(N * pick)), e2 = ex.map((v, i) => v - (i >= pk ? ex[i - pk] : 0)); let mean = 0; for (const v of e2) mean += v / M; const D = N - dark, d0 = Math.floor(D), fr = D - d0, at = (i) => (i < 0 ? 0 : y[i]);
-  for (let i = 0; i < S; i++) { const a = at(i - d0) * (1 - fr) + at(i - d0 - 1) * fr, b = at(i - d0 - 1) * (1 - fr) + at(i - d0 - 2) * fr; y[i] = (i < M ? e2[i] - mean : 0) + g * (a * (1 - dark) + b * dark); } let top = 0; for (const v of y) top = Math.max(top, Math.abs(v)); const end = Math.min(S, sr * 0.08); for (let i = 0; i < S; i++) y[i] = (y[i] / top) * Math.min(1, (S - i) / end, i / (sr * 0.0015)); return y;
-}
+// 曲子。第一世紀的猶太地沒有留下樂譜，旋律都是自己寫的，照當時留得下來的線索寫：
+//   一條旋律，沒有和弦：別的樂器跟著同一條旋律走，或守著低音，只用八度、五度
+//   一句分兩半，前半停在半路，後半回家（詩篇的平行句）；領唱唱一句，大家應一句（米示拿 Sotah 5:4 讀詩的方法）
+//   拍子跟著話走，所以有五拍、七拍；哀歌是三拍接兩拍，後半短一截（希伯來哀歌的格律）
+// 要換曲子改這裡，改完跑 npm run check。樂器的聲音在 instruments.js
+import { makeBand, midi, hz, LEAD, ALL, RANGE } from './instruments.js';
+export { hz };
+// 旋律：音名:拍數，r 是休止，| 分小節
+const mel = (s) => s.trim().split('|').map((b) => b.trim().split(/\s+/).map((x) => { const [n, d] = x.split(':'); return [n === 'r' ? null : midi(n), +d]; }));
+
+// 街上一：清早走路（四拍）
+const A1 = mel('A4:1 A4:.5 G4:.5 F4:.5 G4:.5 A4:1|G4:.5 F4:.5 E4:1 D4:2|A4:1 A4:.5 B4:.5 C5:.5 B4:.5 A4:1|G4:.5 F4:.5 G4:1 A4:2|D5:1 C5:.5 B4:.5 C5:1 A4:1|B4:.5 A4:.5 G4:1 A4:2|A4:1 A4:.5 G4:.5 F4:.5 E4:.5 F4:.5 G4:.5|E4:.5 F4:.5 E4:1 D4:2');
+const A2 = mel('D4:.5 E4:.5 F4:1 F4:.5 G4:.5 E4:1|F4:.5 G4:.5 A4:1 A4:2|D4:.5 E4:.5 F4:1 G4:.5 A4:.5 B4:1|A4:.5 G4:.5 A4:1 A4:2|C5:1 C5:.5 B4:.5 A4:.5 B4:.5 G4:1|A4:.5 G4:.5 F4:1 G4:2|A4:1 G4:.5 F4:.5 E4:.5 F4:.5 D4:.5 E4:.5|F4:.5 E4:.5 E4:1 D4:2');
+// 街上二：去汲水（五拍，長短長）
+const B1 = mel('D4:2 F4:1 G4:2|A4:2 G4:1 A4:2|C5:2 B4:1 A4:1 G4:1|A4:5|D5:2 C5:1 A4:2|B4:1 A4:1 G4:1 F4:2|E4:2 F4:1 G4:1 E4:1|D4:5');
+const B2 = mel('A4:2 A4:1 D5:2|C5:1 D5:1 C5:1 A4:2|G4:2 A4:1 B4:2|A4:5|G4:2 F4:1 E4:2|F4:1 G4:1 F4:1 D4:2|E4:2 G4:1 F4:1 E4:1|D4:5');
+// 過節：七拍的舞（2+2+3）
+const C1 = mel('D4:2 G4:2 G4:1 A4:1 B4:1|C5:2 B4:2 A4:3|B4:1 C5:1 D5:2 C5:1 B4:1 A4:1|G4:4 A4:3|D4:2 G4:2 G4:1 A4:1 B4:1|C5:2 D5:2 B4:3|C5:1 B4:1 A4:2 B4:1 A4:1 F4:1|G4:7');
+const C2 = mel('D5:2 D5:2 C5:1 B4:1 C5:1|D5:4 B4:3|C5:2 C5:2 B4:1 A4:1 B4:1|C5:4 A4:3|B4:1 C5:1 D5:2 C5:1 B4:1 A4:1|B4:2 A4:2 G4:3|A4:1 B4:1 A4:2 G4:2 F4:1|G4:7');
+// 晚上一：屋頂。沒有鼓，一句長一句短，跟說話一樣
+const D1 = mel('A4:1.5 G4:.5 F4:1 G4:1|A4:3 r:1|F4:1 G4:.5 F4:.5 E4:1 D4:1|E4:3 r:1|A4:1 A4:.5 B4:.5 C5:1 B4:.5 A4:.5|G4:1 A4:3 r:1|G4:.5 F4:.5 E4:1 F4:.5 E4:.5 D4:1|D4:3 r:1');
+const D2 = mel('D5:1.5 C5:.5 A4:1 C5:1|B4:1 A4:2 r:1|C5:1 B4:.5 A4:.5 G4:1 F4:1|G4:3 r:1|F4:.5 G4:.5 A4:1 G4:.5 F4:.5 E4:1|F4:1 E4:2 r:1|G4:.5 F4:.5 E4:1 D4:.5 E4:.5 F4:.5 E4:.5|D4:4 r:1');
+// 晚上二：星星。大琴自己彈
+const E1 = mel('D3:1 A3:1 G3:.5 A3:.5 B3:1|A3:3 r:1|C4:1 B3:.5 A3:.5 G3:1 F3:1|G3:2 E3:1 r:1|F3:1 G3:.5 A3:.5 G3:1 E3:1|F3:1 E3:.5 D3:.5 E3:2|G3:.5 F3:.5 E3:1 F3:.5 E3:.5 C3:1|D3:3 r:1');
+const E2 = mel('A3:1 D4:1 C4:.5 D4:.5 E4:1|D4:3 r:1|C4:.5 D4:.5 C4:.5 B3:.5 A3:1 G3:1|A3:3 r:1|F3:1 A3:1 G3:.5 A3:.5 B3:1|A3:1 G3:1 F3:.5 E3:.5 r:1|G3:.5 F3:.5 E3:1 F3:.5 E3:.5 C3:1|D3:3 r:1');
+// 安息日：沒有樂器，領唱一句、大家應一句，沒有歌詞
+const F1 = mel('F4:.5 G4:.5 A4:1 A4:.5 A4:.5 A4:1 C5:.5 B4:.5 A4:1 G4:.5 A4:2 r:1|A4:1 A4:.5 A4:.5 G4:1 F4:.5 G4:.5 A4:1 G4:.5 F4:.5 E4:1 D4:2.5 r:1.5|D4:.5 F4:.5 G4:1 G4:.5 A4:.5 C5:1 B4:.5 C5:.5 A4:1 G4:.5 A4:2 r:1|A4:.5 B4:.5 A4:1 G4:.5 F4:.5 G4:1 A4:.5 G4:.5 F4:.5 E4:.5 F4:.5 E4:.5 D4:2.5 r:1.5|A4:1 C5:.5 D5:.5 D5:1 C5:.5 B4:.5 C5:1 A4:.5 G4:.5 A4:2 r:1|A4:1 A4:.5 A4:.5 G4:1 F4:.5 G4:.5 A4:1 G4:.5 F4:.5 E4:1 D4:2.5 r:1.5');
+// 哀歌：兩支笛，前半三拍、後半兩拍
+const G1 = mel('B4:1 C5:1 B4:.5 A4:.5 G4:1 A4:1 r:1|A4:1 B4:.5 A4:.5 G4:1 F4:1 E4:1 r:1|D5:1 C5:.5 B4:.5 C5:1 B4:.5 A4:.5 B4:1 r:1|A4:1 G4:1 A4:.5 G4:.5 F4:.5 G4:.5 E4:1 r:1');
+const G2 = mel('E4:1 G4:1 A4:.5 G4:.5 B4:1 A4:1 r:1|C5:1 B4:.5 A4:.5 B4:1 G4:1 A4:1 r:1|D5:1 D5:.5 C5:.5 B4:1 C5:.5 B4:.5 A4:1 r:1|G4:1 F4:.5 G4:.5 A4:1 F4:.5 G4:.5 E4:1 r:1');
+
+// 一首曲子：u 一拍幾秒，n 一小節幾拍（沒寫就是每句長短不一樣），beat 手鼓怎麼拍，low 大琴守的低音，hold 第二支笛守的長音
+// v 整首大聲一點
+// 每一段：m 旋律，by 誰主奏，low／tof／clap／cymbal 有沒有加進來，echo 基諾珥琴跟著主奏點幾個音
+const four = [[0, 'dum', 1], [1.5, 'tek', 0.5], [2, 'dum', 0.7], [3, 'tek', 0.55], [3.5, 'tek', 0.3, 1]], five = [[0, 'dum', 1], [2, 'tek', 0.55], [3, 'dum', 0.65], [4, 'tek', 0.35, 1]], seven = [[0, 'dum', 1], [2, 'tek', 0.6], [4, 'dum', 0.75], [5, 'tek', 0.35], [6, 'tek', 0.5]];
+export const SONGS = {
+  street: [
+    { name: '清早走路', u: 0.66, n: 4, beat: four, low: 'D3 A3', hold: 'D4', at: [0, 2], parts: [{ rest: 2, tof: 0.7 }, { m: A1, by: 'kinnor', tof: 0.8 }, { m: A1, by: 'halil', tof: 1, echo: 1 }, { m: A2, by: 'kinnor', tof: 0.8 }, { m: A2, by: 'halil', tof: 1, echo: 1 }, { m: A1, by: 'kinnor', tof: 0.9 }, { m: A1.slice(-2), by: 'single' }] },
+    { name: '去汲水', u: 0.31, n: 5, beat: five, low: 'D3 A3', hold: 'D4', at: [0, 3], parts: [{ rest: 2, tof: 0.7 }, { m: B1, by: 'halil', tof: 0.9, echo: 1 }, { m: B1, by: 'kinnor', tof: 0.7 }, { m: B2, by: 'halil', tof: 1, echo: 1 }, { m: B2, by: 'kinnor', tof: 0.8 }, { m: B1, by: 'halil', tof: 1, echo: 1 }, { m: B1.slice(-4), by: 'single' }] }],
+  feast: [
+    { name: '上來過節', u: 0.265, n: 7, beat: seven, low: 'G3 D4', hold: 'G4', at: [0, 4], parts: [{ rest: 2, tof: 0.9, clap: 0.6 }, { m: C1, by: 'halil', tof: 1, echo: 1, cymbal: 1 }, { m: C1, by: 'kinnor', tof: 0.8, clap: 0.7 }, { m: C2, by: 'halil', tof: 1, echo: 1, clap: 1, cymbal: 1 }, { m: C1, by: 'kinnor', tof: 0.8, clap: 0.6 }, { m: C2, by: 'halil', tof: 1, echo: 1, clap: 1, cymbal: 1 }, { m: C1.slice(-4), by: 'single' }] }],
+  lamp: [
+    { name: '屋頂', u: 0.9, v: 1.25, low: 'D3 A3', at: [0, 2], parts: [{ m: D1, by: 'finger' }, { m: D2, by: 'single' }, { m: D1, by: 'finger' }] },
+    { name: '星星', u: 0.86, v: 1.15, low: 'D3 A3', at: [], parts: [{ m: E1, by: 'nevel' }, { m: E2, by: 'nevel' }, { m: E1, by: 'nevel' }] }],
+  rest: [{ name: '安息日的詩', u: 0.66, quiet: [14, 26], parts: [{ m: F1, by: 'voices' }, { m: F1.slice(2), by: 'voices' }] }],
+  mourn: [{ name: '哀歌', u: 1.06, quiet: [12, 22], hold: 'E4', parts: [{ m: G1, by: 'halil' }, { m: G2, by: 'halil', two: 1 }, { m: G1.slice(-2), by: 'single' }] }],
+};
+// 大家一起唱的歌（屋頂上的歌、七盞燈）：領唱唱前半句，大家應後半句
+export const HYMN = { u: 0.58, call: mel('D4:1 F4:1 G4:1|A4:2 A4:1|C5:1 B4:1 A4:1|G4:3').flat(), answer: mel('A4:1 G4:1 F4:1|E4:2 F4:1|E4:1 D4:1 C4:1|D4:3').flat() };
+export const HALF = HYMN.call.reduce((s, n) => s + n[1], 0) * HYMN.u;
+
 export function makeMusic(c, out, noise) {
-  const bank = new Map(), SR = 24000, rnd = (a, b) => a + Math.random() * (b - a), wave = (m) => { if (!bank.has(m)) { const f = hz(m), y = string(SR, f, 2.6, { t60: 2.8 * Math.min(1, 300 / f) + 0.9, dark: 0.32, pick: 0.23, soft: 0.42 }), b = c.createBuffer(1, y.length, SR); b.copyToChannel(y, 0); bank.set(m, b); } return bank.get(m); };
-  const line = (vol, pan, ...eq) => { const p = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); if (p.pan) p.pan.value = pan; p.connect(out); const first = c.createGain(); first.gain.value = vol; let n = first; for (const [type, f, q, gain] of eq) { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; if (gain != null) b.gain.value = gain; n.connect(b); n = b; } n.connect(p); return first; };
-  const lyre = line(0.34, -0.2, ['peaking', 260, 1.2, 4], ['lowpass', 4200, 0.4]), flute = line(0.13, 0.25, ['lowpass', 2600, 0.4]), drum = line(0.32, 0.05, ['lowpass', 900, 0.4]);
-  const pluck = (m, t, v) => { const s = c.createBufferSource(), e = c.createGain(); s.buffer = wave(m); e.gain.value = v; s.connect(e); e.connect(lyre); s.start(Math.max(t, c.currentTime)); };
-  function blow(m, t, d, v) { const T = Math.max(t, c.currentTime), f = hz(m), e = c.createGain(), o = c.createOscillator(), o2 = c.createOscillator(), g2 = c.createGain(), vib = c.createOscillator(), vg = c.createGain(); o.type = 'triangle'; o.frequency.setValueAtTime(f * 0.985, T); o.frequency.linearRampToValueAtTime(f, T + 0.07); o2.frequency.value = f * 2; g2.gain.value = 0.16; vib.frequency.value = 4.8; vg.gain.setValueAtTime(0, T); vg.gain.linearRampToValueAtTime(f * 0.007, T + Math.min(0.5, d)); vib.connect(vg); vg.connect(o.frequency); e.gain.setValueAtTime(0.0001, T); e.gain.linearRampToValueAtTime(v, T + 0.07); e.gain.setValueAtTime(v, T + Math.max(0.08, d - 0.09)); e.gain.linearRampToValueAtTime(0.0001, T + d + 0.05); o.connect(e); o2.connect(g2); g2.connect(e); e.connect(flute); const n = c.createBufferSource(), nb = c.createBiquadFilter(), ng = c.createGain(); n.buffer = noise; n.loop = true; nb.type = 'bandpass'; nb.frequency.value = f * 2; nb.Q.value = 1.4; ng.gain.value = 0.22; n.connect(nb); nb.connect(ng); ng.connect(e); for (const x of [o, o2, vib, n]) { x.start(T); x.stop(T + d + 0.1); } }
-  const tap = (t, v, low) => { const T = Math.max(t, c.currentTime), o = c.createOscillator(), e = c.createGain(); o.frequency.setValueAtTime(low ? 118 : 230, T); o.frequency.exponentialRampToValueAtTime(low ? 72 : 180, T + 0.09); e.gain.setValueAtTime(v, T); e.gain.exponentialRampToValueAtTime(0.0008, T + (low ? 0.32 : 0.12)); o.connect(e); e.connect(drum); o.start(T); o.stop(T + 0.4); };
-  let mood = 'day', S = null, pi = 0, bi = 0, at = 0, rest = 0;
-  function bar(S, P, i, t) { const b = 60 / S.bpm, A = P[1][i], seq = S.n === 4 ? [0, 1, 2, 3, 2, 1, 2, 1] : [0, 1, 2, 3, 2, 1]; seq.forEach((k, j) => pluck(A[k], t + j * b * 0.5 + rnd(-0.006, 0.01), (j ? rnd(0.2, 0.32) : 0.46) * (S.drum ? 1 : 0.85))); if (S.drum) { tap(t, 0.5 * S.drum, true); if (S.n === 4) { tap(t + b * 1.5, 0.22 * S.drum); tap(t + b * 2, 0.36 * S.drum, true); tap(t + b * 3, 0.24 * S.drum); if (i % 2) tap(t + b * 3.5, 0.18 * S.drum); } else { tap(t + b, 0.2 * S.drum); tap(t + b * 2, 0.2 * S.drum); } } if (!P[0]) return; let x = t; for (const [m, d] of P[0][i]) { if (m != null) { if (P[2] === 'flute') blow(m, x + rnd(0, 0.015), d * b * 0.96, rnd(0.62, 0.78)); else { pluck(m + (S.drum === 1 ? 0 : 0), x + rnd(0, 0.012), rnd(0.74, 0.92)); if (d >= 2) pluck(m - 12, x + 0.014, 0.3); } } x += d * b; } }
-  return { set(m) { if (m !== mood) { mood = m; S = null; rest = c.currentTime + 2.5; } }, pump() { const t = c.currentTime; if (!S) { if (t < rest) return; S = SONGS[mood][0]; pi = bi = 0; at = t + 0.15; } if (at < t - 0.4) at = t + 0.1; while (at < t + 0.7) { const P = S.parts[pi]; bar(S, P, bi, at); at += (60 / S.bpm) * S.n; if (++bi >= P[1].length) { bi = 0; if (++pi >= S.parts.length) { S = null; rest = at + rnd(7, 16); return; } } } } };
+  const rnd = (a, b) => a + Math.random() * (b - a), bus = c.createGain(); bus.connect(out); const band = makeBand(c, bus, noise), low = (S) => S.low.split(' ').map(midi);
+  let mood = 'street', S = null, turn = {}, pi = 0, bi = 0, at = 0, rest = 0;
+  const count = (P) => P.m?.length ?? P.rest, long = (S, P, i) => (P.m ? P.m[i].reduce((s, n) => s + n[1], 0) : S.n) * S.u;
+  function bar(S, P, i, t) {
+    const u = S.u, V = S.v ?? 1, tail = i === count(P) - 1;
+    if (S.low && P.by !== 'single' && P.by !== 'nevel') { const [a, b] = low(S); S.at.forEach((q, j) => band.pluck('nevel', j ? b : a, t + q * u + rnd(0, 0.012), (j ? 0.4 : 0.6) * (S.n ? 1 : 0.8) * V)); }
+    if (S.beat) for (const [q, kind, v, odd] of S.beat) { if (P.tof && (!odd || i % 2)) band.hit(kind, t + q * u + rnd(-0.004, 0.008), v * P.tof * 0.62); if (P.clap && kind === 'tek' && !odd) band.hit('clap', t + q * u + rnd(0, 0.012), 0.55 * P.clap); }
+    if (P.cymbal && i % 4 === 0) band.hit('cymbal', t, 0.7);
+    if (!P.m) return; const N = P.m[i];
+    if (P.by === 'halil') band.blow(N, t, u, rnd(0.82, 0.95), { drone: P.two ? null : midi(S.hold) }); if (P.by === 'single') band.blow(N, t, u, S.beat ? 0.95 : 0.85, { single: true });
+    if (P.by === 'voices') band.sing(N, t, u, i % 2 ? 0.42 : 0.6, i % 2 ? ALL : LEAD, { vowels: 'uoum' });
+    if (RANGE[P.by] && P.by !== 'halil' || P.echo) { let x = 0; for (const [m, d] of N) { const T = t + x * u + rnd(0, 0.012);
+      if (m != null && P.echo) { if (S.at.includes(x)) band.pluck('kinnor', m, T, 0.4); } else if (m != null) { band.pluck(P.by, m, T, V * (x ? rnd(0.62, 0.8) : rnd(0.8, 0.92))); /* 音拖長了，就用低八度或空弦補一下，讓琴聲不斷 */ if (d * u > 1) { band.pluck(P.by, m - 12, T + 0.02, 0.32 * V); if (!tail) band.pluck(P.by, m, T + u * (S.n === 5 ? 3 : 2), 0.3 * V); } } x += d; } }
+  }
+  const next = () => { const L = SONGS[mood], k = (turn[mood] = (turn[mood] ?? -1) + 1) % L.length; return L[k]; };
+  return {
+    band, get mood() { return mood; },
+    set(m) { if (m === mood) return; mood = m; S = null; const t = c.currentTime; rest = t + 2.2; bus.gain.cancelScheduledValues(t); bus.gain.setTargetAtTime(0, t, 0.4); /* 一口氣唱到一半也要先安靜下來 */ band.hush(t + 2); bus.gain.setValueAtTime(1, t + 2.1); },
+    pump() { const t = c.currentTime; if (!S) { if (t < rest) return; S = next(); pi = bi = 0; at = t + 0.15; } if (at < t - 0.4) at = t + 0.1; while (at < t + 0.7) { const P = S.parts[pi]; bar(S, P, bi, at); at += long(S, P, bi); if (++bi >= count(P)) { bi = 0; if (++pi >= S.parts.length) { rest = at + rnd(...(S.quiet ?? [7, 16])); S = null; return; } } } },
+  };
 }

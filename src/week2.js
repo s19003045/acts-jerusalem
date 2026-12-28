@@ -135,7 +135,7 @@ export const WEEK2 = [
     ] },
 
   // ═══════════ 星期三 ═══════════
-  { id: 'd10a', day: 10, night: false, title: '敲門的人', ref: '徒 8:1–3', hour: 9.4, cloud: 0.6, place: 'home', cam: [[26, 5.3, 45.8], -0.75, 0.3, 11],
+  { id: 'd10a', day: 10, night: false, title: '敲門的人', ref: '徒 8:1–3', hour: 9.4, cloud: 0.6, tune: 'mourn', place: 'home', cam: [[26, 5.3, 45.8], -0.75, 0.3, 11],
     cast: { saul: [29.2, 43.6, -0.8], captain: [30.4, 42.6, -0.8], guard1: [30.4, 44.2, -0.8, 'stand', { R: 'spear' }], guard2: [31.6, 43, -0.8, 'stand', { R: 'spear' }], rivka: [-0.6, 47.7, 0.9, 'stand', {}], hana: [-1.1, 48.6, 1.2, 'stand', {}], jona: [-2.2, 47.4, 1, 'stand', {}], dora: [-1.6, 52, 1.2, 'stand', { L: 'hold', R: 'hold' }], eli: [-2.4, 52.9, 1.3, 'stand', {}], poor2: [-2.4, 50.2, E, 'stand', {}], widow1: [-4.4, 52.4, 1.3, 'stand', {}], mary: [-4, 48.4, 1.2, 'stand', { L: 'fold', R: 'fold', mood: 'pray' }] },
     items: { spear1: ['spear', 'R', 'guard1'], spear2: ['spear', 'R', 'guard2'], bread: ['bread', 'R', 'dora'] }, quiet: ['main', 'south', 'low'], clear: [9, 32, 40, 62],
     mobs: { yard: { n: 9, rect: [-8, -3.4, 46.6, 57], types: MIX, face: [3, 50.4], clip: ['listen', 'stand', 'sit'], not: [[-7, 0.2, 49, 51.6]] } },
@@ -179,7 +179,7 @@ export const WEEK2 = [
     ] },
 
   // ═══════════ 星期四 ═══════════
-  { id: 'd11a', day: 11, night: false, title: '撒馬利亞的歡喜', ref: '徒 8:4–17', hour: 9.6, place: 'samaria', cam: [[-34, 25, -466], 0.42, 0.4, 30],
+  { id: 'd11a', day: 11, night: false, title: '撒馬利亞的歡喜', ref: '徒 8:4–17', hour: 9.6, tune: 'feast', place: 'samaria', cam: [[-34, 25, -466], 0.42, 0.4, 30],
     cast: { tirzah: [-41.6, -464.4, -0.4, 'stand', { L: 'hold', R: 'hold' }], saba: [-43.3, -464.35, 0.45, 'bench', { seat: 0.42, R: 'staff', mood: 'calm' }], philip7: [-32, -447, N, 'stand', {}], peter: [-31.4, -442, N, 'off'], john: [-32.8, -441.4, N, 'off'] },
     items: { jarT: ['jar', 'two', 'tirzah'], staffS: ['staff', 'R', 'saba'] },
     mobs: { town: { n: 34, ring: [-40.4, -463.6, 3.4, 8, 1.5, 5.4], types: MIX, face: [-40.8, -463.4], from: [[-32, -478], [-31, -479], [-50, -472]], hidden: true, v: 1.7, spread: 4, clip: 'listen', not: [[-47.4, -42.4, -468.4, -458]] } },

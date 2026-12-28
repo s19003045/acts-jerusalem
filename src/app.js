@@ -50,7 +50,7 @@ export async function start(progress) {
   // ---- 擺好某一天、某個時間 ----
   function dress(sh, hour, o = {}) {
     show = sh; const sc = sh.sc, h = hour, day0 = sc.tale ? sc.day : day, dark = sc.tale ? sc.night : night, spots = Object.values(sh.tracks).flatMap((s) => s.filter((q) => q.base !== 'off').map((q) => [q.x, q.z])); ambient(crowd, day0, h, { quiet: sc.quiet, clear: sc.clear, skip: sc.skip, avoid: spots, zones: zonesOf(sh, sc.live) }); stage.load(sh, o.t ?? 0); stage.seek(o.t ?? 0); for (const s of home.stalls) { const v = openOn(s.when, day0) && !dark; s.open.visible = v; s.shut.visible = !v; } life.set(day0 % 7, h, !dark && day0 % 7 !== 6);
-    light.st.phase = ((6 + day0) / 14.75) * PI; light.st.eve = dark && day0 % 7 === 5 ? 1 : 0; light.st.fire = day0 % 7 === 6 && !dark ? 0 : 1; light.st.cloudGoal = sc.cloud ?? (day0 % 7 === 3 ? 0.7 : 0.2); audio.set({ day: day0 % 7, night: dark, hour: h });
+    light.st.phase = ((6 + day0) / 14.75) * PI; light.st.eve = dark && day0 % 7 === 5 ? 1 : 0; light.st.fire = day0 % 7 === 6 && !dark ? 0 : 1; light.st.cloudGoal = sc.cloud ?? (day0 % 7 === 3 ? 0.7 : 0.2); audio.set({ at: day0, day: day0 % 7, night: dark, hour: h, tune: sc.tune });
   }
   const hourOf = (n) => (n ? 20.2 : 9 + (day % 3) * 0.6);
   const calmDay = () => dress(show4(daily(day, night)), hourOf(night));

@@ -132,7 +132,7 @@ export const WEEK1 = [
     ] },
 
   // ═══════════ 第四日 ═══════════
-  { id: 'd3a', day: 3, night: false, title: '不能不說', ref: '徒 4:5–22', hour: 10, cloud: 0.75, place: 'council', cam: [[-7, 13, -81], 1.3, 0.42, 17],
+  { id: 'd3a', day: 3, night: false, title: '不能不說', ref: '徒 4:5–22', hour: 10, cloud: 0.75, tune: 'lamp', place: 'council', cam: [[-7, 13, -81], 1.3, 0.42, 17],
     cast: { ...COUNCIL, peter: [1.6, -80.2, W, 'off'], john: [2.4, -81, W, 'off'], healed: [2.8, -79.4, W, 'off'], captain: [-2.6, -84.4, -0.9, 'stand', { L: 'back', R: 'back' }], guard1: [2.5, -82.9, W, 'stand', { R: 'spear' }], guard2: [2.5, -77.2, W, 'stand', { R: 'spear' }], eli: [15.5, -79.4, W, 'off'], hana: [16.2, -80.3, W, 'off'] },
     items: { spear1: ['spear', 'R', 'guard1'], spear2: ['spear', 'R', 'guard2'], staffG: ['staff', 'L', 'gamaliel'] }, mobs: COUNCIL_MOB,
     beats: [
@@ -203,7 +203,7 @@ export const WEEK1 = [
     ] },
 
   // ═══════════ 第六日 ═══════════
-  { id: 'd5a', day: 5, night: false, title: '若是出於神', ref: '徒 5:26–42', hour: 10.5, place: 'council', cam: [[-7, 13, -81], 1.15, 0.44, 17],
+  { id: 'd5a', day: 5, night: false, title: '若是出於神', ref: '徒 5:26–42', hour: 10.5, tune: 'lamp', place: 'council', cam: [[-7, 13, -81], 1.15, 0.44, 17],
     cast: { ...COUNCIL, peter: [-5.4, -80.4, W, 'stand', { mood: 'calm' }], john: [-5.3, -81.7, W, 'stand', { mood: 'calm' }], james: [-4.2, -79.4, W, 'stand', { mood: 'calm' }], andrew: [-4.1, -82.7, W, 'stand', { mood: 'calm' }], philipA: [-3.6, -80.6, W, 'stand', { mood: 'calm' }], thomas: [-3.5, -81.9, W, 'stand', { mood: 'worry' }], captain: [-1.4, -85, -0.9, 'stand', { L: 'back', R: 'back' }], guard1: [2.5, -82.9, W, 'stand', { R: 'spear' }], guard2: [2.5, -77.2, W, 'stand', { R: 'spear' }], eli: [17, -79.2, W, 'off'], hana: [16, -80.6, W, 'off'] },
     items: { spear1: ['spear', 'R', 'guard1'], spear2: ['spear', 'R', 'guard2'], staffG: ['staff', 'L', 'gamaliel'] }, mobs: COUNCIL_MOB,
     beats: [
@@ -273,7 +273,7 @@ export const WEEK1 = [
       ['dora', '可是，油會用完的。', { mood: 'calm', cam: ['dora', 1.2, 0.1, 2.8], d: 0.6 }],
       ['eli', '那我們明天再加！', { mood: 'laugh', cam: [[-15.4, 9.6, 52.2], 1.35, 0.14, 3], d: 1, do: { eli: ['kneel', { yaw: -1.8, L: 'open', R: 'open', look: 'dora', mood: 'laugh' }], dora: ['sit', { L: 'clap', R: 'clap', mood: 'laugh' }] } }],
       // 大家圍著燈唱歌：先聽歌，旁白再輕輕進來，唱到鏡頭升上夜空
-      [null, '大家圍著燈，唱起歌來。', { cam: [[-15.8, 9.22, 51.6], 1.38, 0.26, 6.5], pan: 3, d: 2.6, fx: ['song', 21, 0.6], do: { ...all(['peter', 'john', 'rivka', 'jona', 'stephen', 'barnabas', 'sami', 'healed', 'widow2', 'dora'], (id, i) => ['sit', { sing: 1, mood: i % 3 ? 'smile' : 'happy', look: [-12.6, 10.4, 51.6], L: 'lap', R: 'lap' }]), eli: ['kneel', { yaw: 1.7, sing: 1, mood: 'happy', look: [-12.6, 10.2, 51.6], L: 'lap', R: 'lap' }], hana: ['kneel', { sing: 1, mood: 'smile', look: [-12.6, 10.2, 51.6], L: 'lap', R: 'lap' }] } }],
+      [null, '大家圍著燈，唱起歌來。', { cam: [[-15.8, 9.22, 51.6], 1.38, 0.26, 6.5], pan: 3, d: 2.6, fx: ['song', 21, 0.6], do: { ...all(['peter', 'john', 'rivka', 'jona', 'stephen', 'barnabas', 'sami', 'healed', 'widow2', 'dora'], (id, i) => ['sit', { sing: id === 'peter' ? 'lead' : 1, mood: i % 3 ? 'smile' : 'happy', look: [-12.6, 10.4, 51.6], L: 'lap', R: 'lap' }]), eli: ['kneel', { yaw: 1.7, sing: 1, mood: 'happy', look: [-12.6, 10.2, 51.6], L: 'lap', R: 'lap' }], hana: ['kneel', { sing: 1, mood: 'smile', look: [-12.6, 10.2, 51.6], L: 'lap', R: 'lap' }] } }],
       [null, '後來的日子，沒有比較容易。可是燈一盞一盞地傳下去，傳得比我走過的路還要遠。', { cam: [[-14.8, 9.6, 51.6], -0.75, 0.16, 7], cut: true, d: 1.4 }],
       ['v', '主將得救的人天天加給他們。', { ref: '徒 2:47', cam: [[10, 14, 10], -0.35, 0.5, 130], pan: 11, hour: 20.6, d: 6, big: true }],
       [null, '那你呢？今天，你想為誰點一盞燈？', { d: 3.4, big: true }],

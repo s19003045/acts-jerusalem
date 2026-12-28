@@ -7,6 +7,8 @@ import { daily } from '../src/daily.js';
 import { PLACES, push, groundAt, blocked, land, lineAt, lineLen } from '../src/plan.js';
 import { ALLEYS } from '../src/alleys.js';
 import { busy, zonesOf } from '../src/busy.js';
+import { SONGS, HYMN } from '../src/music.js';
+import { RANGE, midi } from '../src/instruments.js';
 
 const read = (f) => fs.readFileSync(new URL(`../${f}`, import.meta.url), 'utf8'), V = JSON.parse(read('scripts/verses.json')), acts = read('src/acts.js'), names = (src, a, b) => new Set([...src.slice(src.indexOf(a), src.indexOf(b)).matchAll(/^ {2}([a-zA-Z0-9]+)(?:\(|:)/gm)].map((m) => m[1]));
 const BASE = names(acts, 'export const BASE', 'const lift'), ARM = names(acts, 'export const ARM', 'export const MOOD'), MOOD = new Set([...acts.match(/export const MOOD = \{(.*)\};/)[1].matchAll(/([a-z]+): \{/g)].map((m) => m[1])), PROP = names(read('src/props.js'), 'const M = {', 'export const PROP'), looks = read('src/looks.js'), who = (t) => new Set([...t.matchAll(/(?:^ {2}|\), )([a-zA-Z0-9]+): (?:man|woman|guard|soldier|priest|greek|\{)/gm)].map((m) => m[1])), LOOK = who(looks.split('export const CROWD')[0]), TYPE = who(looks.split('export const CROWD')[1]), CLIP = new Set([...read('src/crowd.js').match(/const F = 40, CLIPS = \{[\s\S]*?\n\};/)[0].matchAll(/([a-z]+): \['/g)].map((m) => m[1]));
@@ -46,5 +48,9 @@ for (const [i, c] of (people?.CARDS ?? []).entries()) { if (!clean(text(c.verse[
 // ---- 小故事：每個地方都要有一篇；掛在誰身上，誰就要有介紹；經文、想一想、真的還是想像都要寫 ----
 for (const t of TALES) { if (!clean(text(t.verse?.[1]) ?? '').includes(clean(t.verse?.[0] ?? '？？'))) err(t.id, `卡片的經文 ${t.verse?.[1]} 不一樣`); if (!t.think || !t.facts?.some((f) => f[0] === 'no')) err(t.id, '沒有寫想一想，或沒有寫哪裡是想像的'); for (const id of t.who) { if (!people?.PEOPLE[id]) err(t.id, `沒有介紹：${id}`); if (!t.cast[id]) err(t.id, `${id} 不在自己的小故事裡`); } if (t.place && !PLACES[t.place]) err(t.id, `沒有這個地方：${t.place}`); }
 for (const k of Object.keys(PLACES)) if (!TALES.some((t) => t.place === k)) err('小故事', `${PLACES[k].name}沒有小故事`);
+// ---- 曲子：琴上沒有的弦、笛子沒有的指孔不能用；每小節拍數要對；同一個時間只有一條旋律 ----
+for (const [mood, L] of Object.entries(SONGS)) for (const S of L) { const id = `曲子「${S.name}」`; for (const n of (S.low ?? '').split(' ').filter(Boolean)) if (!RANGE.nevel.includes(midi(n))) err(id, `大琴沒有 ${n} 這條弦`); if (mood === 'rest' && (S.beat || S.low || S.parts.some((p) => p.by !== 'voices'))) err(id, '安息日不奏樂器'); S.parts.forEach((P, k) => { const R = P.by === 'voices' ? null : RANGE[P.by === 'single' ? 'halil' : P.by]; if (P.m && P.by !== 'voices' && !R) err(id, `沒有這種樂器：${P.by}`); (P.m ?? []).forEach((B, i) => { const at = `第 ${k + 1} 段第 ${i + 1} 小節`, sum = B.reduce((s, n) => s + n[1], 0); if (S.n && Math.abs(sum - S.n) > 1e-6) err(id, `${at} 有 ${sum} 拍，應該是 ${S.n} 拍`); for (const [m] of B) if (m != null && ((R && !R.includes(m)) || (P.echo && !RANGE.kinnor.includes(m)))) err(id, `${at} 用了樂器上沒有的音 ${m}`); }); }); }
+{ const N = [...HYMN.call, ...HYMN.answer].map((n) => n[0]).filter((m) => m != null); if (Math.max(...N) - Math.min(...N) > 12) err('大家唱的歌', '超過八度，小孩和大人唱不到一起'); }
+for (const sc of [...SCENES, ...TALES]) if (sc.tune && !SONGS[sc.tune]) err(sc.id, `沒有這種配樂：${sc.tune}`);
 if (people) for (const [k, p] of Object.entries(people.PEOPLE)) if (!p.name) err('people', `${k} 沒有名字`);
 console.log(`${SCENES.length} 幕、${TALES.length} 篇小故事，${lines} 句，其中經文 ${verses} 句逐字比對；全部看完約 ${(total / 60).toFixed(1)} 分鐘（${DAYS.length} 天），小故事 ${(tales / 60).toFixed(1)} 分鐘`); console.log(bad ? `有 ${bad} 個錯` : warn ? `沒有錯，${warn} 個提醒` : '全部通過'); process.exit(bad ? 1 : 0);
