@@ -66,6 +66,8 @@ export const ARM = {
   reach(f, k, c) { const [x, y, z] = c.world(...(c.o.p ?? [0, 1, 0])); f.fingers(k, 'open'); f.hand(k, x, y, z, { flare: 0.7 }); },
   grab(f, k, c) { const [x, y, z] = c.world(...(c.o.p ?? [0, 1, 0])); f.fingers(k, 'grip'); f.hand(k, x, y, z, { flare: 0.6 }); },
   give(f, k, c) { f.fingers(k, 'grip'); U(f, k, 0.09, 0.2 + sin(c.T * 1.6) * 0.008, 0.33, { flare: 0.8 }); },
+  // 提著天平
+  balance(f, k, c) { f.fingers(k, 'grip'); U(f, k, 0.12, 0.42 + sin(c.T * 1.1 + f.phase) * 0.006, 0.31, { flare: 0.8 }); },
   carry(f, k, c) { f.fingers(k, 'grip'); U(f, k, 0.12, 0.13 + abs(f.step ?? 0) * 0.006, 0.26, { flare: 1 }); },
   hug(f, k) { U(f, k, 0.09, 0.26 + (k === 'L' ? 0.07 : 0), 0.32, { flare: 1.5 }); },
   // 扶著頭上的水罐

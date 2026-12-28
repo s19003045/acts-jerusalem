@@ -11,6 +11,9 @@ export function daily(day, night) {
     // 廣場
     if (day !== 9 && day !== 10) { put('eli', 14.2, 47.6, 0.9, 'kneel', { R: 'spin' }); put('hana', 15.2, 48.6, -2.4, 'stand', { L: 'clap', R: 'clap', mood: 'happy' }); put('boy2', 13.2, 48.8, 2.2, 'sit', { mood: 'happy' }); put('girl2', 14.8, 49.9, -2.8, 'jump', { h: 0.12, every: 1.1 }); items.top = ['top', 'at', [14.55, 4.52, 48.3]]; } else { put('eli', 2.4, 51.4, E, 'sit', { mood: 'sad' }); put('hana', 2.3, 50.4, E, 'sit', { mood: 'sad' }); } // 那兩天沒有人在外面玩
     if (day < 10) put(w2 ? 'poor2' : 'poor', 18, 63.5, N, 'bench', { seat: 0.42 }); if (day >= 1 && !w2) items.cloakP = ['cloak', 'off'];
+    // 水池邊、美門：小故事裡的人
+    put('sight', 16.6, 71.7, 0, 'bench', { seat: 0.3, L: 'lap', R: 'lap', mood: 'happy' }); if (day <= 1) put('bearer', 101.7, -74.5, 0.2, 'stand', { L: 'folded', R: 'folded' }); else put('bearer', 103.2, -58.6, 2.1, 'stand', { L: 'clap', R: 'clap', mood: 'happy' });
+    if (!sab) { put('matt', 0.1, 56.5, 0.8, 'stand', { L: 'hold', R: 'hold' }); put('zealot', 3, 56.3, -0.8, 'stand', { L: 'folded', R: 'folded', mood: 'tease' }); items.jarM = ['jar', 'two', 'matt']; }
     // 市集
     if (!sab) { put('sami', 23.3, 32.2, E, 'stand', { R: 'wave', mood: 'happy' }); skip = ['fig']; put('widow2', 31.6, 14.4, -2, 'stand', { R: 'staff' }); items.staffW = ['staff', 'R', 'widow2']; put('scoff', 28, 19.6, 0.7, 'stand', { L: 'folded', R: 'folded', mood: 'tease' }); }
     else { put('sami', 105.4, -62.4, 1.9, 'sit', {}); put('widow2', -1.5, 49.95, 0, ...sit()); }
@@ -46,7 +49,7 @@ function week2(day, put, items, mobs) {
   if (day >= 8 && day <= 10) put('saul', 22.4, 46.6, W, 'stand', { L: 'folded', R: 'folded', mood: 'worry' });
   if (day <= 10) put('philip7', -5.6, 47.4, 0.5, 'stand', {});
   if (day === 11) {
-    put('tirzah', -25.8, -467.8, N, 'stand', { L: 'hold', R: 'hold' }); put('saba', -42.7, -463.2, 0.6, 'stand', { mood: 'happy' }); put('philip7', -36.4, -462.6, -0.6, 'stand', { R: 'preach', mood: 'happy' }); put('peter', -38.4, -468.2, 0.8, 'stand', { mood: 'happy' }); put('john', -37.4, -467.6, -2.2, 'stand', {}); put('magus', -28.6, -474.6, -0.4, 'stand', { L: 'folded', R: 'chin' });
+    put('tirzah', -25.8, -467.8, N, 'stand', { L: 'hold', R: 'hold' }); put('samwoman', -23.9, -469.3, 0.5, 'stand', { mood: 'smile' }); put('saba', -42.7, -463.2, 0.6, 'stand', { mood: 'happy' }); put('philip7', -36.4, -462.6, -0.6, 'stand', { R: 'preach', mood: 'happy' }); put('peter', -38.4, -468.2, 0.8, 'stand', { mood: 'happy' }); put('john', -37.4, -467.6, -2.2, 'stand', {}); put('magus', -28.6, -474.6, -0.4, 'stand', { L: 'folded', R: 'chin' });
     items.jarT = ['jar', 'two', 'tirzah']; mobs.town = { n: 16, ring: [-36.6, -462.2, 2.6, 6, 3.9, 7.4], types: ADULT, face: [-36.4, -462.6], ref: 23, clip: ['listen', 'stand', 'wow'], not: [[-44, -41.4, -465, -461.6]] };
   }
   if (day === 12) { put('_cart', -338.4, 41, W, 'stand'); put('ethiop', -343.2, 45.4, 0.4, 'sit', { L: 'scroll', R: 'scroll', mood: 'calm' }); put('driver', -340.2, 43.9, -0.5, 'stand', { mood: 'smile' }); items.book = ['scroll', 'two', 'ethiop']; }

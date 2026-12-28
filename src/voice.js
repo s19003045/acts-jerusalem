@@ -1,6 +1,6 @@
 // 朗讀：用瀏覽器內建的語音。不同的人用不同的高低音；沒有中文語音的裝置就不顯示
 export function makeVoice() {
-  const S = window.speechSynthesis; let on = false, zh = null, busy = false, id = 0; const PITCH = { eli: 1.45, hana: 1.65, boy2: 1.6, dora: 1.02, rivka: 1.25, daughter: 1.3, peter: 0.82, john: 0.98, barnabas: 0.86, gamaliel: 0.7, caiaphas: 0.72, sami: 0.9, angel: 1.1, stephen: 1.02, jona: 0.8, captain: 0.76 };
+  const S = window.speechSynthesis; let on = false, zh = null, busy = false, id = 0; const PITCH = { eli: 1.45, hana: 1.65, boy2: 1.6, dora: 1.02, rivka: 1.25, daughter: 1.3, peter: 0.82, john: 0.98, barnabas: 0.86, gamaliel: 0.7, caiaphas: 0.72, sami: 0.9, angel: 1.1, stephen: 1.02, jona: 0.8, captain: 0.76, girl2: 1.65, tirzah: 1.6, mary: 1.15, widow1: 1.05, widow2: 1.1, samwoman: 1.2 };
   const find = () => { const V = S?.getVoices?.() ?? []; zh = V.find((v) => /zh[-_]TW/i.test(v.lang) && /natural|online|google/i.test(v.name)) ?? V.find((v) => /zh[-_](TW|Hant)/i.test(v.lang)) ?? V.find((v) => /^zh|cmn/i.test(v.lang)) ?? null; return zh; };
   find(); S?.addEventListener?.('voiceschanged', find);
   return {

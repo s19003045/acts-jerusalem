@@ -82,6 +82,10 @@ export const LOOK = {
   driver: man({ scale: 0.98, skin: S5, hair: ['shaved', B0], beard: ['stubble', B0], tunic: { c: '#d8b878', sleeve: 'short', hem: '#2f7f84' }, belt: ['leather', '#5a3420'], len: 0.36 }),
   tirzah: { ...kid, scale: 0.7, skin: S3, hair: ['braids', B0], band: '#d9a440', lash: true, eye: '#4a3322', tunic: { c: '#c8705a', hem: '#f0d8a0', sleeve: 'half' }, belt: ['sash', '#4a6a5c'], len: 0.39, flare: 1.14 },
   saba: man({ scale: 0.95, skin: S3, hair: ['shaved', G2], beard: ['full', G2], brow: G1, lines: true, nose: 1.15, tunic: { c: '#a8a07a', clavi: '#6a4a3a', sleeve: 'half' }, belt: ['rope', '#7a5a40'], hat: ['keff', '#e8d8b4', '#8a4a3a'], mantle: ['left', '#8f5f4a', '#e8d8b4'], lean: 0.08 }),
+  // ---- 小故事裡的人 ----
+  sight: man({ scale: 1.0, wide: 0.94, skin: S3, hair: ['curly', B1], beard: ['short', B1], eyeK: 1.12, eye: '#4a5a52', tunic: { c: '#c9bfa0', clavi: '#4f7d8a', sleeve: 'short', patch: [[0.7, -0.2, 0.34, '#a8b4a4']] }, belt: ['rope', '#7a6248'], mantle: ['left', '#5f8f9c', '#efe4c8'], feet: ['bare'], len: 0.42 }),
+  bearer: man({ scale: 0.95, wide: 1.12, skin: S4, hair: ['shaved', G1], beard: ['full', G1], brow: '#6f655a', lines: true, tunic: { c: '#b8856a', sleeve: 'short', clavi: '#5a4a3a' }, belt: ['leather', '#5a3a26'], hat: ['turban', '#e4d6b4', '#b8a078'], len: 0.4 }),
+  samwoman: woman({ scale: 0.99, skin: S3, hair: ['parted', B0], eyeK: 1.04, tunic: { c: '#4f7a72', hem: '#e8c070', sleeve: 'half' }, belt: ['sash', '#c8703f', '#e8c070'], hat: ['veil', '#d8a24e', '#8a4a34'], earring: true, extra: [['necklace', '#c8553c']] }),
   libya: woman({ scale: 1.0, skin: S5, hair: ['parted', B0], eye: '#3a2418', tunic: { c: '#e0a04a', hem: '#6a3a5a', sleeve: 'half' }, belt: ['sash', '#6a3a5a', '#f0d8a0'], hat: ['turban', '#c8553c', '#e0a04a'], earring: true, extra: [['necklace', '#e8c060']] }),
 };
 // 路上的人：同一套身體、同一份動作，一次畫很多個。白色的衣服會染成不同顏色
