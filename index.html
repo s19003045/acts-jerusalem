@@ -24,6 +24,7 @@
   <div id="pins" class="ui"></div>
   <div id="mark" hidden aria-hidden="true"><i></i><i></i><i></i></div>
   <div id="chat" hidden role="status"></div>
+  <div id="spots"></div>
 
   <header id="top" class="ui">
     <h1>天天同心<small id="sub">使徒行傳 2–6 章，耶路撒冷的一個星期</small></h1>
@@ -31,9 +32,16 @@
       <button id="b-time" title="白天／晚上（N）"><svg viewBox="0 0 24 24" class="i-sun"><circle cx="12" cy="12" r="4.4"/><path d="M12 2.6v2.6M12 18.8v2.6M2.6 12h2.6M18.8 12h2.6M5.3 5.3l1.9 1.9M16.8 16.8l1.9 1.9M5.3 18.7l1.9-1.9M16.8 7.2l1.9-1.9"/></svg><svg viewBox="0 0 24 24" class="i-moon"><path d="M19.5 14.6A8 8 0 0 1 9.4 4.5a8 8 0 1 0 10.1 10.1z"/></svg><span></span></button>
       <button id="b-sound" title="聲音（M）" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 9.6v4.8h3.4L12 18.6V5.4L7.4 9.6z"/><path class="w" d="M15 9.2a4 4 0 0 1 0 5.6M17.6 6.6a7.6 7.6 0 0 1 0 10.8"/><path class="x" d="M15.5 9.5l5 5M20.5 9.5l-5 5"/></svg><span>聲音</span></button>
       <button id="b-voice" title="把台詞唸出來（R）" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M4 5.5h16v10.6H11l-4.4 3.6v-3.6H4z"/><path d="M8.4 9.6h7.2M8.4 12.4h4.6"/></svg><span>朗讀</span></button>
-      <button id="b-book" title="哪些是真的，哪些是想像"><svg viewBox="0 0 24 24"><path d="M12 6.4C10 4.8 7 4.4 3.6 4.8v13c3.4-.4 6.4 0 8.4 1.6 2-1.6 5-2 8.4-1.6v-13C17 4.4 14 4.8 12 6.4zM12 6.4v13"/></svg><span>考據</span></button>
-      <button id="b-hide" title="只看畫面（H）"><svg viewBox="0 0 24 24"><path d="M2.8 12S6.2 5.8 12 5.8 21.2 12 21.2 12 17.8 18.2 12 18.2 2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.8"/></svg><span>只看畫面</span></button>
+      <button id="b-big" title="字放大（B）" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3.4 18.6 8.6 5.4l5.2 13.2M5.2 14.4h6.8M15.2 18.6l2.9-7.4 2.9 7.4M16.2 16.2h3.8"/></svg><span>大字</span></button>
+      <button id="b-menu" title="更多" aria-expanded="false" aria-controls="menu"><svg viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></svg><span>更多</span></button>
     </nav>
+    <div id="menu" hidden>
+      <button id="b-bag"><svg viewBox="0 0 24 24"><path d="M8.6 8.2C5.6 10.4 4 13.4 4 16c0 3 2.6 4.4 8 4.4s8-1.4 8-4.4c0-2.6-1.6-5.6-4.6-7.8zM8.6 8.2h6.8M9.2 8.2 7.8 4.2c2.8.9 5.6.9 8.4 0l-1.4 4"/></svg><span>以利的小布袋<small></small></span></button>
+      <button id="b-guide"><svg viewBox="0 0 24 24"><circle cx="8.4" cy="8" r="3"/><path d="M2.8 19c0-3.4 2.4-5.6 5.6-5.6s5.6 2.2 5.6 5.6"/><circle cx="16.8" cy="10.8" r="2.2"/><path d="M15.6 15.2c3-.7 5.6 1 5.6 3.8"/></svg><span>老師和爸媽<small>備課、討論題、先知道的事</small></span></button>
+      <button id="b-book"><svg viewBox="0 0 24 24"><path d="M12 6.4C10 4.8 7 4.4 3.6 4.8v13c3.4-.4 6.4 0 8.4 1.6 2-1.6 5-2 8.4-1.6v-13C17 4.4 14 4.8 12 6.4zM12 6.4v13"/></svg><span>考據<small>哪些是真的，哪些是想像</small></span></button>
+      <button id="b-hide"><svg viewBox="0 0 24 24"><path d="M2.8 12S6.2 5.8 12 5.8 21.2 12 21.2 12 17.8 18.2 12 18.2 2.8 12 2.8 12z"/><circle cx="12" cy="12" r="2.8"/></svg><span>只看畫面<small>留下字幕，再按一次全部收起來（H）</small></span></button>
+      <button id="b-new"><svg viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2"/><path d="M3 19.4c0-3.6 2.6-6 6-6 1.6 0 3 .5 4 1.4M17.4 13.4v7M13.9 16.9h7"/></svg><span>從頭開始<small>花、手印和布袋會先收起來</small></span></button>
+    </div>
   </header>
 
   <footer id="dock" class="ui">
@@ -41,19 +49,25 @@
     <div id="week" role="group" aria-label="星期幾"></div>
     <div id="row">
       <div id="views" role="group" aria-label="從哪裡看"><button data-v="sky">高空</button><button data-v="street">街區</button><button data-v="yard">近看</button><button data-v="walk">走進去</button></div>
-      <div id="plays"><button data-p="0"><b></b><span></span></button><button data-p="1"><b></b><span></span></button></div>
+      <div id="plays"><button data-p="0"><b></b><span></span></button><button data-p="1"><b></b><span></span></button><button id="b-think" hidden title="這一天的討論題"><svg viewBox="0 0 24 24"><path d="M4 5.5h16v10.6H11l-4.4 3.6v-3.6H4z"/><path d="M10 9.2a2 2 0 1 1 2.6 1.9c-.5.2-.7.5-.7 1M11.9 13.9h.010"/></svg><span>想一想</span></button></div>
     </div>
   </footer>
 
   <section id="story" aria-label="故事" hidden>
     <div id="cap"><div aria-live="polite"><p class="who"><b></b><i></i></p><p class="say"></p><p class="plain"></p></div><button id="s-more" hidden>下一句<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5.5l7 6.5-7 6.5"/></svg></button></div>
+    <div id="turn" role="group" aria-label="輪到你" hidden>
+      <div id="t-top"><b>輪到你</b><small>想像的</small><span id="t-dots" aria-hidden="true"></span><button id="t-skip">看下去</button></div>
+      <p id="t-say" aria-live="polite"></p>
+      <div id="t-opts"></div>
+      <button id="t-go"></button>
+    </div>
     <div id="ctl"><div id="bar" role="slider" tabindex="0" aria-label="播放進度" aria-valuemin="0" aria-valuemax="100"><i></i></div><button id="s-prev" aria-label="上一句"><svg viewBox="0 0 24 24"><path d="M18 5.5v13L8.5 12zM6 5.5v13"/></svg></button><button id="s-play" aria-label="暫停"><svg viewBox="0 0 24 24"><path class="pa" d="M8 5.5v13M16 5.5v13"/><path class="pl" d="M8 5l11 7-11 7z"/></svg></button><button id="s-next" aria-label="下一句"><svg viewBox="0 0 24 24"><path d="M6 5.5v13l9.5-6.5zM18 5.5v13"/></svg></button><span id="s-name"></span><button id="s-slow" aria-pressed="false" title="按一下才換下一句">慢慢看</button><button id="s-follow" hidden>跟著故事看</button><div id="s-views" role="group" aria-label="從哪裡看"><button data-v="sky">高空</button><button data-v="street">街區</button><button data-v="yard">近看</button><button data-v="walk">走進去</button></div><button id="s-quit">離開</button></div>
   </section>
 
   <section id="walk" aria-label="走進去" hidden>
     <p id="w-hint" role="status"></p>
     <div id="goal" hidden aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M5 8l7 8 7-8"/></svg></div>
-    <div id="w-quest"><b></b><p></p><div><button id="q-go">帶我去</button><button id="q-min" aria-label="收起來">收起來</button></div></div>
+    <div id="w-quest"><div class="q-head"><b></b><button id="q-say" class="speak" aria-label="再唸一次"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9.6v4.8h3.4L12 18.6V5.4L7.4 9.6zM15 9.2a4 4 0 0 1 0 5.6M17.6 6.6a7.6 7.6 0 0 1 0 10.8"/></svg></button></div><p></p><div id="q-dots"></div><div><button id="q-go">帶我去</button><button id="q-again" hidden>再幫一次</button><button id="q-min" aria-label="收起來">收起來</button></div></div>
     <div id="w-stick" aria-hidden="true"><i></i></div>
     <div id="w-acts"></div>
     <button id="w-exit">離開走動</button>
@@ -62,6 +76,8 @@
   <aside id="card" role="dialog" aria-label="人物" hidden><button class="close" aria-label="關閉">×</button><p class="tag"></p><h2></h2><p class="bio"></p><p class="line"></p><div class="asks"></div></aside>
   <section id="end" role="dialog" aria-modal="true" aria-label="看完了" hidden></section>
   <section id="book" role="dialog" aria-modal="true" aria-label="考據" hidden><div class="sheet"><button class="close" aria-label="關閉">×</button><div class="body"></div></div></section>
+  <section id="guide" role="dialog" aria-modal="true" aria-label="老師和爸媽" hidden><div class="sheet"><button class="close" aria-label="關閉">×</button><div class="body"></div></div></section>
+  <section id="bag" role="dialog" aria-modal="true" aria-label="以利的小布袋" hidden><div class="sheet"><button class="close" aria-label="關閉">×</button><div class="body"></div></div></section>
   <section id="tales" role="dialog" aria-modal="true" aria-label="小故事" hidden><div class="sheet"><button class="close" aria-label="關閉">×</button><div class="body"></div></div></section>
   <button id="b-back" hidden>顯示按鈕</button>
   <p id="toast" role="status"></p>

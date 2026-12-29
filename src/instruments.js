@@ -1,4 +1,4 @@
-// 樂器：第一世紀猶太地有的五樣，加上人聲。全部現場合成，沒有錄音檔。根據寫在 docs/story.md 的「聲音」
+// 樂器：第一世紀猶太地有的五樣。全部現場合成，沒有錄音檔。根據寫在 docs/story.md 的「聲音」
 //   kinnor 基諾珥琴：十條羊腸弦，用撥片彈（約瑟夫《猶太古史》7.306）
 //   finger 同一把基諾珥琴，不用撥片，用手彈（撒上 16:23 大衛「用手而彈」），聲音軟，晚上用
 //   nevel  大琴：十二條比較粗的弦，用手指撥（同上）
@@ -13,9 +13,6 @@ const set = (s) => s.split(' ').map(midi);
 // 有幾條弦、幾個指孔，就只有幾個音。曲子用到別的音，npm run check 會擋下來
 const TEN = set('C4 D4 E4 F4 G4 A4 B4 C5 D5 E5');
 export const RANGE = { kinnor: TEN, finger: TEN, nevel: set('G2 A2 C3 D3 E3 F3 G3 A3 B3 C4 D4 E4'), halil: set('D4 E4 F4 G4 A4 B4 C5 D5') };
-const VOWEL = { m: [330, 780, 2100], u: [370, 820, 2250], o: [480, 880, 2400], a: [700, 1120, 2500], e: [480, 1650, 2450] };
-// 唱的人：o 高低八度，k 嗓子大小（大人 1，婦人 1.16，小孩 1.3），d 音準差幾音分，w 晚幾秒開口
-export const LEAD = [{ o: -12, k: 1, g: 1, d: 0, w: 0 }], ALL = [{ o: -12, k: 1, g: 0.85, d: -5, w: 0.01 }, { o: -12, k: 0.95, g: 0.75, d: 6, w: 0.045 }, { o: -12, k: 1.04, g: 0.6, d: 1, w: 0.07 }, { o: 0, k: 1.16, g: 0.55, d: -4, w: 0.03 }, { o: 0, k: 1.2, g: 0.45, d: 7, w: 0.06 }, { o: 0, k: 1.32, g: 0.28, d: -9, w: 0.09 }];
 
 // 撥弦：一小段雜訊在弦上來回跑，每跑一圈就暗一點、小一點
 function string(sr, f, dur, { t60, dark, pick, soft }) {
@@ -39,14 +36,14 @@ export function makeBand(c, out, noise) {
   const eq = (to, L) => { let n = to; for (const [type, f, q, gain] of [...L].reverse()) { const b = c.createBiquadFilter(); b.type = type; b.frequency.value = f; b.Q.value = q; if (gain != null) b.gain.value = gain; b.connect(n); n = b; } return n; }, gain = (v, to) => { const n = c.createGain(); n.gain.value = v; n.connect(to); return n; };
   const line = (vol, pan, ...L) => { const p = c.createStereoPanner ? c.createStereoPanner() : c.createGain(); if (p.pan) p.pan.value = pan; p.connect(out); return gain(vol, eq(p, L)); };
   // 琴的共鳴箱：基諾珥是小木箱，大琴的肚子大
-  const L = { finger: line(0.36, -0.22, ['peaking', 340, 1.4, 4], ['lowpass', 3400, 0.4]), kinnor: line(0.31, -0.22, ['highpass', 160, 0.5], ['peaking', 340, 1.4, 4], ['peaking', 900, 1.2, 2], ['lowpass', 4600, 0.4]), nevel: line(0.31, -0.05, ['peaking', 190, 1.1, 4], ['peaking', 520, 1.2, 2], ['lowpass', 2600, 0.4]), halil: line(0.05, 0.26, ['highpass', 180, 0.5], ['peaking', 950, 0.9, 4], ['lowpass', 2300, 0.5]), tof: line(0.3, 0.08, ['lowpass', 3600, 0.4]), clap: line(0.07, 0.3, ['lowpass', 3000, 0.4]), cymbal: line(0.036, 0.4, ['lowpass', 6500, 0.4]), voice: line(0.24, 0) };
+  const L = { finger: line(0.36, -0.22, ['peaking', 340, 1.4, 4], ['lowpass', 3400, 0.4]), kinnor: line(0.31, -0.22, ['highpass', 160, 0.5], ['peaking', 340, 1.4, 4], ['peaking', 900, 1.2, 2], ['lowpass', 4600, 0.4]), nevel: line(0.31, -0.05, ['peaking', 190, 1.1, 4], ['peaking', 520, 1.2, 2], ['lowpass', 2600, 0.4]), halil: line(0.05, 0.26, ['highpass', 180, 0.5], ['peaking', 950, 0.9, 4], ['lowpass', 2300, 0.5]), tof: line(0.3, 0.08, ['lowpass', 3600, 0.4]), clap: line(0.07, 0.3, ['lowpass', 3000, 0.4]), cymbal: line(0.036, 0.4, ['lowpass', 6500, 0.4]) };
   // 人的氣不會一直一樣大：笛聲跟著慢慢起伏，亮一點、暗一點
   for (const [rate, depth] of [[0.31, 0.004], [2.3, 0.0022], [3.7, 0.0016]]) { const o = c.createOscillator(); o.frequency.value = rate; o.connect(gain(depth, L.halil.gain)); o.start(); }
   const shot = (kind, m, t, v, to) => { const s = c.createBufferSource(); s.buffer = wave(kind, m); s.connect(gain(v, to)); s.start(Math.max(t, c.currentTime)); };
   const hit = (kind, t, v) => shot(kind, null, t, v * rnd(0.88, 1.08), L[kind === 'dum' || kind === 'tek' ? 'tof' : kind]), pluck = (kind, m, t, v, to = L[kind]) => RANGE[kind].includes(m) && shot(kind, m, t, v, to);
   // 蘆葦簧管：管子是直的，所以單數的泛音強，聲音帶一點鼻音
-  const REED = c.createPeriodicWave(new Float32Array(14), Float32Array.from([0, 1, 0.1, 0.52, 0.09, 0.3, 0.07, 0.17, 0.05, 0.1, 0.03, 0.06, 0.02, 0.03])), THROAT = c.createPeriodicWave(new Float32Array(40), Float32Array.from({ length: 40 }, (_, i) => (i ? i ** -1.25 : 0)));
-  // 一口氣吹（或唱）完一句：手指換音，氣不斷；同一個音連著來，中間輕輕斷一下
+  const REED = c.createPeriodicWave(new Float32Array(14), Float32Array.from([0, 1, 0.1, 0.52, 0.09, 0.3, 0.07, 0.17, 0.05, 0.1, 0.03, 0.06, 0.02, 0.03]));
+  // 一口氣吹完一句：手指換音，氣不斷；同一個音連著來，中間輕輕斷一下
   function breath(o, e, notes, t, b, v, { shift = 0, scoop = 0.985, glide = 0.03, gap = 0.05, turn = 0 }) {
     let x = t, last = null; const f = o.frequency, g = e.gain; g.setValueAtTime(0.0001, Math.max(0, t - 0.01));
     notes.forEach(([m, d], i) => {
@@ -67,15 +64,8 @@ export function makeBand(c, out, noise) {
     const e = pipe(notes, 0, v, turn), n = c.createBufferSource(), nb = c.createBiquadFilter(), ng = gain(0.5, e); n.buffer = noise; n.loop = true; nb.type = 'bandpass'; nb.frequency.value = 1500; nb.Q.value = 0.8; n.connect(nb); nb.connect(ng); run(n, T, T + len + 0.1);
     if (!single) { if (drone) pipe([[drone, len / b]], 5, v * 0.42, 0); else pipe(notes.map(([m, d]) => [m, d]), 7, v * 0.6, 0); }
   }
-  // 人聲：喉嚨的聲音通過三個共鳴，換母音就像在唱詞。回傳正在響的東西，要停的時候一起停
-  function sing(notes, t, b, v, who, { to = L.voice, vowels = 'oaeo' } = {}) {
-    const list = [], T = Math.max(t, c.currentTime + 0.01), on = notes.filter((n) => n[0] != null); if (!on.length) return list;
-    for (const p of who) { const o = c.createOscillator(), at = T + p.w + rnd(0, 0.02), sum = gain(p.g * v, to), e = c.createGain(); e.gain.value = 0; o.setPeriodicWave(THROAT); o.detune.value = p.d; o.connect(e); const F = [[1, 2.6], [0.5, 5], [0.16, 9]].map(([a, q], i) => { const n = c.createBiquadFilter(); n.type = 'bandpass'; n.Q.value = q; n.frequency.value = VOWEL[vowels[0]][i] * p.k; e.connect(n); n.connect(gain(a, sum)); return n; }); e.connect(gain(0.05, sum));
-      const end = breath(o, e, notes, at, b, 1, { shift: p.o, scoop: 0.965, glide: 0.07, gap: 0.08 }); let x = at, k = 0; for (const [m, d] of notes) { if (m != null) { const V = VOWEL[vowels[k++ % vowels.length]]; F.forEach((n, i) => n.frequency.setTargetAtTime(V[i] * p.k, x, 0.045)); } x += d * b; } list.push(o, shake(o, at, end + 0.1, hz(on[0][0] + p.o), 5.1 + p.d * 0.03, 0.007, 0.9)); run(o, at, end + 0.15); }
-    return list;
-  }
   // 先把弦一條一條算好，免得第一次彈的時候卡一下
   const warm = () => { const Q = [...RANGE.kinnor.map((m) => ['kinnor', m]), ...RANGE.nevel.map((m) => ['nevel', m]), ...TEN.map((m) => ['finger', m]), ['dum'], ['tek'], ['clap'], ['cymbal']], go = () => { const q = Q.shift(); if (!q) return; wave(...q); setTimeout(go, 45); }; setTimeout(go, 900); };
   const hush = (T) => { for (const [o, end] of live.splice(0)) if (end > T) o.stop(T); };
-  return { pluck, blow, hit, sing, warm, hush };
+  return { pluck, blow, hit, warm, hush };
 }

@@ -22,7 +22,7 @@ export const ramp = (() => {
 })();
 
 // 全部材質共用的環境參數
-export const AIR = { rim: { value: new THREE.Color('#ffcf8a') }, rimK: { value: 0.35 }, /* 夜裡跟著鏡頭的一點暖光，只照人 */ fill: { value: new THREE.Color(0, 0, 0) }, time: { value: 0 }, near: { value: 0 }, wind: { value: 1 }, night: { value: 0 } };
+export const AIR = { rim: { value: new THREE.Color('#ffcf8a') }, rimK: { value: 0.35 }, /* 夜裡跟著鏡頭的一點暖光，只照人 */ fill: { value: new THREE.Color(0, 0, 0) }, time: { value: 0 }, near: { value: 0 }, wind: { value: 1 }, night: { value: 0 }, /* 白天的地板：早上、中午、下午各一種顏色 */ floor: { value: new THREE.Color('#fff') } };
 // 走進去的時候，貼到眼前的人會化開，不會整張臉塞滿畫面
 const MELT = (d) => `if (uNear > 0.5) { float q = ${d}; if (q < 0.7 && fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) > smoothstep(0.4, 0.68, q)) discard; }`;
 const GRAIN = (() => { const n = 32, d = new Uint8Array(n ** 3); let q = 7; for (let i = 0; i < d.length; i++) { q = (Math.imul(q, 1664525) + 1013904223) >>> 0; d[i] = q >>> 24; } const t = new THREE.Data3DTexture(d, n, n, n); t.format = THREE.RedFormat; t.minFilter = t.magFilter = THREE.LinearFilter; t.wrapS = t.wrapT = t.wrapR = THREE.RepeatWrapping; t.unpackAlignment = 1; t.needsUpdate = true; return { value: t }; })();
@@ -52,22 +52,24 @@ const BRICK = (h, w) => `
   vec2 uvb; float hh = ${h.toFixed(2)}, ww = ${w.toFixed(2)};
   if (abs(wn.y) < 0.6) { vec2 tn = normalize(vec2(-wn.z, wn.x) + 1e-5); uvb = vec2(dot(vPw.xz, tn), vPw.y); } else { uvb = vPw.xz; hh *= 1.7; ww *= 1.15; }
   float row = floor(uvb.y / hh), rr = h31(vec3(row, 3.0, 1.0)); float w2 = ww * (0.75 + rr * 0.6), cx = uvb.x / w2 + rr * 7.0, cc = floor(cx); vec2 ff = vec2(fract(cx) * w2, fract(uvb.y / hh) * hh);
-  float id = h31(vec3(cc, row, 9.0)); vec2 dd = min(ff, vec2(w2, hh) - ff) + (vn(vPw * 5.0) - 0.5) * 0.03; float dl = min(dd.x, dd.y), px = max(fwidth(uvb.x), fwidth(uvb.y)), vis = exp(-px * 9.0);
-  float seam = 1.0 - smoothstep(0.012, 0.034 + px, dl); diffuseColor.rgb *= 1.0 - seam * 0.36 * vis * vec3(0.85, 1.0, 1.12); diffuseColor.rgb *= 1.0 + (id - 0.5) * 0.2 * (0.35 + 0.65 * vis) * vec3(0.9, 1.0, 1.15);
-  diffuseColor.rgb *= 1.0 + 0.1 * vis * smoothstep(0.1, 0.03, ff.y - hh + 0.1) * (1.0 - seam);`;
-export function painterly(mat, { grain = 1, rim = false, bind = false, melt = rim, brick, sway = 0, extra = '' } = {}) {
+  float id = h31(vec3(cc, row, 9.0)); vec2 dd = min(ff, vec2(w2, hh) - ff) + (vn(vPw * 5.0) - 0.5) * 0.03; vec2 fw = fwidth(uvb); float px = max(fw.x, fw.y), vis = exp(-px * 9.0); // 兩個方向各算各的，斜看時縫才不會糊成一條寬帶子
+  vec2 sm = (1.0 - smoothstep(vec2(0.012), 0.034 + fw, dd)) * (0.034 / (0.034 + fw * 0.7)) * (1.0 - smoothstep(vec2(0.1), vec2(0.28), fw)); float seam = max(sm.x, sm.y); diffuseColor.rgb *= 1.0 - seam * 0.36 * vis * vec3(0.85, 1.0, 1.12); diffuseColor.rgb *= 1.0 + (id - 0.5) * 0.2 * (0.35 + 0.65 * vis) * vec3(0.9, 1.0, 1.15);
+  diffuseColor.rgb *= 1.0 + 0.1 * vis * smoothstep(0.1, 0.03, ff.y - hh + 0.1) * (1.0 - seam);
+  // 地板比牆暗一點、冷一點，才分得出哪裡是地、哪裡是牆；常走的地方磨得比較亮，角落積著土
+  if (wn.y > 0.6) { float w = vn(vPw * vec3(0.16, 0.16, 0.16)) * 0.62 + vn(vPw * 0.55 + 3.0) * 0.38; diffuseColor.rgb *= mix(vec3(1.0), uFloor * (0.8 + 0.42 * smoothstep(0.3, 0.72, w)), 1.0); } else if (abs(wn.y) < 0.3) diffuseColor.rgb *= mix(vec3(1.0), vec3(1.05, 1.02, 0.97), uFloor.b < 0.99 ? 1.0 : 0.0);`;
+export function painterly(mat, { grain = 1, rim = false, bind = false, melt = rim, brick, sway = 0, extra = '', dust = false } = {}) {
   mat.onBeforeCompile = (sh) => {
-    Object.assign(sh.uniforms, { uRim: AIR.rim, uRimK: AIR.rimK, uFill: AIR.fill, uNear: AIR.near, uT: AIR.time, uWind: AIR.wind, uGrain: GRAIN });
-    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vPw; varying vec3 vPn; varying vec3 vWn; uniform float uT, uWind;${rim && melt ? ' attribute float ol; varying float vOl;' : ''}`)
+    Object.assign(sh.uniforms, { uRim: AIR.rim, uRimK: AIR.rimK, uFill: AIR.fill, uNear: AIR.near, uT: AIR.time, uWind: AIR.wind, uGrain: GRAIN, uFloor: AIR.floor });
+    sh.vertexShader = sh.vertexShader.replace('#include <common>', `#include <common>\nvarying vec3 vPw; varying vec3 vPn; varying vec3 vWn; uniform float uT, uWind;${dust ? ' attribute vec4 dust; varying vec4 vDust;' : ''}${rim && melt ? ' attribute float ol; varying float vOl;' : ''}`)
       .replace('#include <project_vertex>', `
-        vec4 pw = vec4(transformed, 1.0); vWn = objectNormal; ${rim && melt ? 'vOl = ol;' : ''}
+        vec4 pw = vec4(transformed, 1.0); vWn = objectNormal; ${dust ? 'vDust = dust;' : ''} ${rim && melt ? 'vOl = ol;' : ''}
         #ifdef USE_INSTANCING
           pw = instanceMatrix * pw; vWn = mat3(instanceMatrix) * vWn;
         #endif
         vWn = mat3(modelMatrix) * vWn;
         pw = modelMatrix * pw; ${sway ? `{ float k = ${sway.toFixed(3)} * uWind; vec3 q = vec3(sin(uT * 1.7 + pw.x * 0.6 + pw.z * 0.4) + 0.4 * sin(uT * 4.1 + pw.x * 2.3), 0.35 * sin(uT * 2.3 + pw.z), cos(uT * 1.4 + pw.z * 0.7)) * k; pw.xyz += q; }` : ''}
         vPw = pw.xyz; vPn = ${bind ? 'position' : 'vPw'}; vec4 mvPosition = viewMatrix * pw; gl_Position = projectionMatrix * mvPosition;`);
-    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vPw; varying vec3 vPn; varying vec3 vWn; uniform vec3 uRim, uFill; uniform float uRimK, uNear, uT;${rim && melt ? ' varying float vOl;' : ''}${NOISE}`)
+    sh.fragmentShader = sh.fragmentShader.replace('#include <common>', `#include <common>\nvarying vec3 vPw; varying vec3 vPn; varying vec3 vWn; uniform vec3 uRim, uFill, uFloor; uniform float uRimK, uNear, uT;${dust ? ' varying vec4 vDust;' : ''}${rim && melt ? ' varying float vOl;' : ''}${NOISE}`)
       .replace('#include <color_fragment>', `#include <color_fragment>
         { float a = vn(vPn * vec3(1.1, 1.7, 1.1)), b = vn(vPn * vec3(7.0, 3.4, 7.0) + 9.0), c = ${brick ? 'vn(vPn * 0.23 + 4.0)' : 'vn(vPn * vec3(26.0, 11.0, 26.0))'};
           float n = a * 0.5 + b * 0.32 + c * 0.18 - 0.5;
@@ -76,7 +78,7 @@ export function painterly(mat, { grain = 1, rim = false, bind = false, melt = ri
         ${rim ? `{ float nv = clamp(dot(normalize(normal), normalize(vViewPosition)), 0.0, 1.0), rk = pow(1.0 - nv, 2.6)${melt ? ' * smoothstep(0.0, 0.3, vOl)' : ''}; /* 眼睛、腮紅、鼻子這些沒有描邊的小零件，也不加邊光，臉才乾淨 */ outgoingLight += (uRim * rk * uRimK * 1.6 + uFill * (0.45 + 0.55 * nv) * smoothstep(17.0, 4.0, length(vViewPosition))) * diffuseColor.rgb; }` : ''}
         #include <opaque_fragment>`);
   };
-  mat.customProgramCacheKey = () => `p${grain}${rim}${bind}${melt}${brick}${sway}${extra.length}`; return mat;
+  mat.customProgramCacheKey = () => `p${grain}${rim}${bind}${melt}${brick}${sway}${dust}${extra.length}`; return mat;
 }
 const T = (o = {}) => new THREE.MeshToonMaterial({ vertexColors: true, gradientMap: ramp, ...o });
 export const MAT = {
@@ -84,6 +86,10 @@ export const MAT = {
   stone: painterly(T(), { brick: [0.42, 0.95] }), // 民宅：小石塊
   ashlar: painterly(T(), { brick: [1.05, 2.6], grain: 0.8 }), // 希律的大石塊
   slab: painterly(T(), { brick: [0.95, 1.5], grain: 0.9 }), // 石板地
+  // 聖殿的院子：約瑟夫說，整個院子從這頭到那頭，鋪的是各種各樣顏色的石頭（《猶太戰記》5.5.2）
+  court: painterly(T(), { brick: [0.95, 1.5], grain: 0.9, extra: 'if (wn.y > 0.6) { float j = fract(id * 7.31 + rr); vec3 t = j < 0.15 ? vec3(0.95, 0.72, 0.62) : j < 0.3 ? vec3(0.72, 0.84, 0.77) : j < 0.42 ? vec3(0.7, 0.77, 0.9) : j < 0.52 ? vec3(0.72, 0.66, 0.66) : j > 0.86 ? vec3(1.12, 0.98, 0.72) : vec3(1.03); diffuseColor.rgb *= mix(vec3(1.0), t, 0.72 * (0.4 + 0.6 * vis)); }' }),
+  // 城裡的石板路：靠近邊緣、快要被地面蓋過去的地方，石板慢慢被沙子蓋住（dust：沙子的顏色，還有離邊緣多高）
+  pave: painterly(T(), { brick: [0.95, 1.5], grain: 0.9, dust: true, extra: 'float dk = smoothstep(0.015, 0.075, vDust.a + (b - 0.5) * 0.11 + (vn(vPn * vec3(2.3, 0.0, 2.3)) - 0.5) * 0.07); diffuseColor.rgb = mix(vDust.rgb * (1.0 + n * 0.34 * vec3(0.95, 1.05, 1.15)), diffuseColor.rgb, dk);' }),
   leaf: painterly(T(), { sway: 0.035, grain: 1.3 }),
   cloth: painterly(T({ side: THREE.DoubleSide }), { sway: 0.03, grain: 0.7 }),
   glow: new THREE.MeshBasicMaterial({ vertexColors: true }),
@@ -169,3 +175,5 @@ export const sheet = (b, f, nu, nv, c, th = 0.005, o = {}) => { const P = [], I 
 
 export function canvasTex(w, h, draw, { repeat } = {}) { const c = document.createElement('canvas'); c.width = w; c.height = h; draw(c.getContext('2d', { willReadFrequently: true }), w, h); /* 畫在一般記憶體裡：畫在顯示晶片上的畫布，有時候傳過去會是空的，煙和光暈就不見了 */ const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; if (repeat) { t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(...repeat); } return t; }
 export const soft = canvasTex(64, 64, (g) => { const r = g.createRadialGradient(32, 32, 0, 32, 32, 32); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.35, 'rgba(255,255,255,.5)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, 64, 64); });
+// 石磨上面那塊石頭：會轉，所以另外放（home.js 蓋好，stage.js 轉它）
+export const MILL = { top: new THREE.Group() };

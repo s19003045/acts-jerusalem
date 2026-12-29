@@ -80,7 +80,7 @@ function face(T, L) {
   T.on('happy', (b) => { b.line(0); for (const s of [-1, 1]) b.at(s * 0.073, -0.008, 0.012, s * 0.36, (b) => b.ring(0.028, 0.0058, '#2b1710', 0, 0, 0, { arc: PI * 0.86, rz: PI * 0.07, seg: 12, tube: 5 })); });
   for (const [n, s] of [['bL', 1], ['bR', -1]]) T.on(n, (b) => { b.line(0); const k = L.browK ?? 1; strand(b, [[-s * 0.028, -0.004, 0.008], [0, 0.007 * k, 0.005], [s * 0.032, -0.004, -0.013]], 0.0088 * k, 0.0038, L.brow ?? L.hair[1], 5); });
   T.on('smile', (b) => { b.line(0).ring(0.036, 0.0046, dark(lip, 0.72), 0, 0.022, 0.004, { arc: PI * 0.72, rz: PI * 1.14, seg: 12, tube: 5, rx: 0.12 }); if (L.lash) b.ball(0.0135, lip, 0, -0.0165, 0.004, { scale: [1.45, 0.5, 0.5], seg: 8 }); });
-  T.on('open', (b) => { const g = new THREE.SphereGeometry(0.036, 14, 8, 0, TAU, PI / 2, PI / 2); b.line(0).add(g, '#6d2420', 0, 0.012, 0, { scale: [1.05, 1.15, 0.42] }).box(0.058, 0.009, 0.01, '#fffaf0', 0, 0.0, 0.006).ball(0.018, '#d9655c', 0, -0.018, 0.007, { scale: [1.1, 0.5, 0.45], seg: 8 }).box(0.074, 0.006, 0.016, dark(lip, 0.8), 0, 0.009, 0.004); });
+  T.on('open', (b) => { const g = new THREE.SphereGeometry(0.036, 14, 8, 0, TAU, PI / 2, PI / 2); b.line(0).add(g, '#6d2420', 0, 0.012, 0, { scale: [1.05, 1.15, 0.42] }).box(0.046, 0.009, 0.01, '#fffaf0', 0, 0.0, 0.0105).ball(0.018, '#d9655c', 0, -0.018, 0.007, { scale: [1.1, 0.5, 0.45], seg: 8 }).box(0.074, 0.006, 0.016, dark(lip, 0.8), 0, 0.009, 0.004); });
 }
 // 鬍子：stubble 剛長出來、short 短、full 滿、long 長到胸口
 function beard(b, L) {
@@ -165,7 +165,7 @@ const MANTLE = {
     b.line(0.8); const A = 1.62, back = (a, v) => { const y = lerp(0.372, h, v), p = S(a, y, 0.02 + 0.012 * v + 0.007 * v * Math.sin(a * 9)); return [p[0], y, p[2]]; }; sheet(b, (u, v) => back(PI - A + u * 2 * A, 1 - v), 24, 11, c, 0.007, { tint: 1 });
     for (const s of [-1, 1]) { const f = (u, v) => { const x = s * lerp(0.058, 0.142 * w, u); if (v < 0.1) { const y = lerp(0.24, 0.338, v / 0.1), p = S(PI - Math.asin(clamp(x / 0.156, -0.96, 0.96)), y, 0.012); return [p[0], y, Math.min(p[2], -0.05)]; } if (v < 0.28) { const q = ((v - 0.1) / 0.18) * PI - PI / 2; return [x, 0.338 + 0.062 * Math.cos(q), Math.sin(q) * 0.098]; } const y = lerp(0.338, h + 0.05 + (s > 0 ? 0 : 0.03), (v - 0.28) / 0.72), a = Math.asin(clamp((x * (1 + clamp(-y) * 0.6)) / ((L.wide ?? 1) * 0.152 + clamp(-y) * 0.05), -0.96, 0.96)), p = S(a, y, 0.013 + 0.006 * Math.sin(u * 9 + v * 3)); return [p[0], y, Math.max(p[2], 0.03)]; }; sheet(b, s > 0 ? (u, v) => f(u, 1 - v) : (u, v) => f(1 - u, 1 - v), 4, 17, c, 0.007, { tint: 1 }); if (stripe) { b.line(0); for (const v of [0.9, 0.94, 0.85]) sheet(b, (u, k) => { const p = f(s > 0 ? u : 1 - u, v - k * 0.018); return [p[0], p[1], p[2] + 0.003]; }, 4, 1, stripe, 0.001); b.line(0.8); } tassel(b, f(0.95, 1)); b.line(0.8); }
     if (stripe) { b.line(0); for (const v of [0.93, 0.88]) sheet(b, (u, k) => { const p = back(PI - A + u * 2 * A, v - k * 0.02); return [p[0] * 1.014, p[1], p[2] * 1.02]; }, 24, 1, stripe, 0.001); }
-    for (const s of [-1, 1]) tassel(b, back(PI + s * (A - 0.05), 1));
+    if (L.tassel !== false) for (const s of [-1, 1]) tassel(b, back(PI + s * (A - 0.05), 1));
   }); },
   // 披在左肩、從右邊腋下繞過來
   left(T, L, { S }, c, stripe) { const h = L.mantleLen ?? -0.36; T.robe((b) => {
@@ -173,7 +173,7 @@ const MANTLE = {
     const f = (u, v) => { const a = at(u), y = lerp(yT(u), yB(u), v), fold = 0.007 * Math.sin((a * 1.6 + y * 13) * 2.2) * (1 - Math.abs(v - 0.4)), p = S(a, y, 0.023 + fold + (v < 0.12 ? 0.01 * (1 - v / 0.12) : 0)); return [p[0], y, p[2]]; }; sheet(b, (u, v) => f(1 - u, 1 - v), 40, 10, c, 0.007, { tint: 1 }); // 主體
     const F = (u, v) => { const x = lerp(0.05, 0.146, u); if (v < 0.12) { const y = lerp(0.2, 0.342, v / 0.12), p = S(PI - Math.asin(clamp(x / 0.158, -0.96, 0.96)), y, 0.03); return [p[0], y, p[2]]; } if (v < 0.3) { const q = ((v - 0.12) / 0.18) * PI - PI / 2; return [x, 0.342 + 0.062 * Math.cos(q), Math.sin(q) * 0.105]; } const y = lerp(0.342, h + 0.16, (v - 0.3) / 0.7), p = S(Math.asin(clamp(x / 0.158, -0.96, 0.96)), y, 0.03 + 0.006 * Math.sin(u * 10)); return [p[0], y, p[2]]; }; sheet(b, (u, v) => F(u, 1 - v), 5, 17, mixc(c, '#ffffff', 0.05), 0.007, { tint: 1 }); // 肩上垂下來的那一端
     if (stripe) { b.line(0); for (const v of [0.94, 0.885]) sheet(b, (u, k) => { const p = F(u, v - k * 0.026); return [p[0], p[1], p[2] + 0.0035]; }, 5, 1, stripe, 0.001); sheet(b, (u, v) => { const p = f(1 - u * 0.86 - 0.02, 0.965 - v * 0.035); return [p[0] * 1.016, p[1], p[2] * 1.018]; }, 36, 1, stripe, 0.001); }
-    tassel(b, F(0.05, 1)); tassel(b, F(0.95, 1)); tassel(b, f(0.2, 1));
+    if (L.tassel !== false) { tassel(b, F(0.05, 1)); tassel(b, F(0.95, 1)); tassel(b, f(0.2, 1)); }
   }); },
   // 婦女的披肩：搭在肩上，前面交疊
   shawl(T, L, { S }, c, stripe) { T.trunk((b) => { b.line(0.7); const y0 = (a) => lerp(0.2, 0.12, ease((Math.cos(a) + 1) / 2)), f = (a, v) => { const y = lerp(0.386, y0(a), v), p = S(a, y, 0.016 + 0.03 * Math.sin(v * PI) * Math.abs(Math.sin(a)) + 0.004 * Math.sin(a * 8)); p[0] *= 1 + 0.16 * Math.sin(Math.min(1, v * 1.4) * PI * 0.5); return p; }; sheet(b, (u, v) => f(-PI + u * TAU, 1 - v), 32, 6, c, 0.006, { tint: 1 }); if (stripe) { b.line(0); sheet(b, (u, v) => { const p = f(-PI + u * TAU, 0.95 - v * 0.09); return [p[0] * 1.015, p[1], p[2] * 1.015]; }, 32, 1, stripe, 0.001); } }); },

@@ -1,6 +1,7 @@
 // 看得見的特別效果：大風、火焰、天使的光、地震、亮晶晶。每一樣都由時間決定強弱，可以快轉倒退
 import * as THREE from 'three';
 import { V, AIR, soft, ease, clamp, rnd, seed } from './kit.js';
+import { HEAD } from './figure.js';
 
 const MAX = 48;
 // 火焰：水滴形，邊緣會抖
@@ -24,19 +25,22 @@ function sparks(scene) {
 }
 // 天使的光：從上面斜斜照下來的光柱
 function beams(scene) {
-  const g = new THREE.BufferGeometry(), P = [], A = []; for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI, w0 = 0.12 + (i % 3) * 0.06, w1 = 0.5 + (i % 4) * 0.16, c = Math.cos(a), s = Math.sin(a), of = (i % 5) * 0.12 - 0.24; const q = [[-w0 + of, 3.6, 0], [w0 + of, 3.6, 0], [w1 + of * 2, 0, 1], [-w1 + of * 2, 0, 1]].map(([x, y, k]) => [x * c, y, x * s, k]); for (const j of [0, 1, 2, 0, 2, 3]) { P.push(q[j][0], q[j][1], q[j][2]); A.push(q[j][3], i, j === 0 || j === 3 ? 0 : 1); } }
-  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('k', new THREE.Float32BufferAttribute(A, 3)); const u = { a: { value: 0 }, t: AIR.time }; const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: u, vertexShader: 'attribute vec3 k; varying vec3 v; void main(){ v = k; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec3 v; uniform float a, t; void main(){ float e = sin(v.z * 3.1416), q = (0.8 + 0.2 * sin(t * 1.4 + v.y * 2.0)) * mix(1.0, 0.0, v.x * v.x); gl_FragColor = vec4(vec3(1.0, 0.88, 0.62) * e * q * a * 0.24, 1.0); }' })); m.frustumCulled = false; m.raycast = () => {}; m.renderOrder = 12; m.visible = false; scene.add(m); return { m, u };
+  const g = new THREE.BufferGeometry(), P = [], A = []; for (let i = 0; i < 9; i++) { const a = (i / 9) * Math.PI, w0 = 0.12 + (i % 3) * 0.06, w1 = 0.5 + (i % 4) * 0.16, c = Math.cos(a), s = Math.sin(a), of = (i % 5) * 0.12 - 0.24; const q = [[-w0 + of, 11, 0], [w0 + of, 11, 0], [w1 + of * 2, 0, 1], [-w1 + of * 2, 0, 1]].map(([x, y, k]) => [x * c, y, x * s, k]); for (const j of [0, 1, 2, 0, 2, 3]) { P.push(q[j][0], q[j][1], q[j][2]); A.push(q[j][3], i, j === 0 || j === 3 ? 0 : 1); } }
+  g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('k', new THREE.Float32BufferAttribute(A, 3)); const u = { a: { value: 0 }, t: AIR.time }; const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: u, vertexShader: 'attribute vec3 k; varying vec3 v; void main(){ v = k; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }', fragmentShader: 'varying vec3 v; uniform float a, t; void main(){ float e = sin(v.z * 3.1416), q = (0.8 + 0.2 * sin(t * 1.4 + v.y * 2.0)) * smoothstep(0.0, 0.62, v.x) * (1.0 - smoothstep(0.72, 1.0, v.x)); gl_FragColor = vec4(vec3(1.0, 0.88, 0.62) * e * q * a * 0.17, 1.0); }' })); m.frustumCulled = false; m.raycast = () => {}; m.renderOrder = 12; m.visible = false; scene.add(m); return { m, u };
 }
 const env = (x, d, a = 0.8, b = 1.2) => ease(clamp(x / a)) * ease(clamp((d - x) / b));
 
 export function makeFx(scene) {
   const F = fires(scene), G = gusts(scene), S = sparks(scene), W = beams(scene), light = new THREE.PointLight('#ffe2a8', 0, 11, 1.5); scene.add(light); const p = V();
+  // 眼淚：從眼角慢慢滑下來
+  const drops = Array.from({ length: 6 }, () => { const m = new THREE.Mesh(new THREE.SphereGeometry(0.0115, 10, 8), new THREE.MeshBasicMaterial({ color: '#cfe8fb', transparent: true, opacity: 0.8 })); m.visible = false; m.raycast = () => {}; scene.add(m); return m; });
+  function weep(stage, now) { let i = 0; for (const f of Object.values(stage.fig)) if (f.sob && f.on && f.root.visible) for (const s of [-1, 1]) { if (i >= drops.length) return; const m = drops[i++], u = (now * 0.3 + f.phase + (s > 0 ? 0.45 : 0)) % 1, k = ease(clamp((u - 0.15) / 0.6)); const x = s * (0.084 + 0.012 * k), dy = -0.035 - k * 0.1; m.position.set(x, HEAD + dy, Math.sqrt(0.04 - x * x - dy * dy) + 0.006).applyMatrix4(f.bones.head.matrixWorld); f.bones.head.getWorldQuaternion(m.quaternion); m.scale.set(1, 1 + k * 0.5, 0.5).multiplyScalar(f.s * Math.min(1, u / 0.15) * clamp((1 - u) / 0.12)); m.visible = u < 0.99; } while (i < drops.length) drops[i++].visible = false; }
   const st = { wind: 0, fire: 0, angel: 0, quake: 0, spark: 0, shake: V(), jump: 0 };
   return {
     st, fires: F, size(px) { F.m.material.uniforms.px.value = px; S.u.px.value = px; },
     // show：正在演的那一幕；lamps：有人拿著的燈
     update(t, now, show, stage, extra = []) {
-      st.wind = st.fire = st.angel = st.quake = st.spark = 0; let who = null; F.begin(); let glow = 0;
+      st.wind = st.fire = st.angel = st.quake = st.spark = 0; let who = null; F.begin(); let glow = 0; weep(stage, now);
       if (show) for (const [t0, d, kind, o] of show.fx) { const x = t - t0; if (x < 0 || x > d) continue; const k = env(x, d, o.a, o.b); if (kind === 'wind') { st.wind = k; G.u.c.value.set(...(o.at ?? [-6, 9.2, 37])); } else if (kind === 'fire') { st.fire = k; for (const n of o.on) { const f = stage.fig[n]; if (!f?.on) continue; f.eye(p); const q = clamp((x - (f.phase % 1.1)) / 0.7); p.y += 0.34 * f.s + (1 - ease(q)) * 1.3; F.add(p, 0.2, k * q, f.phase); } glow = Math.max(glow, k * 1.1); light.position.set(...o.at); light.color.set('#ffb060'); } else if (kind === 'angel') { st.angel = k; W.m.position.set(...o.at); W.m.scale.setScalar(o.s ?? 1); light.position.set(o.at[0], o.at[1] + 1.5, o.at[2] + 0.4); light.color.set('#ffe6b4'); glow = Math.max(glow, k * 0.5); S.u.c.value.set(...o.at); S.u.w.value = 0.9; st.spark = Math.max(st.spark, k * 0.8); } else if (kind === 'far') { const T = x; o.at.forEach(([x, y, z], i) => F.add(p.set(x, y, z), o.size ?? 1.5, k * clamp((T - i * (o.gap ?? 0.8)) / 1.2), i * 0.37)); } else if (kind === 'quake') st.quake = k; else if (kind === 'spark') { const f = stage.fig[o.on]; if (f) S.u.c.value.copy(f.root.position); S.u.w.value = o.w ?? 0.34; st.spark = k; } }
       for (const [q, s, a, id] of extra) F.add(q, s, a, id); F.end(); G.m.visible = st.wind > 0.01; G.u.k.value = st.wind; S.m.visible = st.spark > 0.01; S.u.k.value = st.spark; W.m.visible = st.angel > 0.01; W.u.a.value = st.angel; light.intensity = glow * (0.92 + 0.08 * Math.sin(now * 11)) * 9;
       const q = st.quake; st.shake.set(Math.sin(now * 31) * 0.7 + Math.sin(now * 47) * 0.3, Math.sin(now * 38 + 1) * 0.8, 0).multiplyScalar(0.045 * q); if (st.wind) st.shake.add(p.set(Math.sin(now * 9), Math.sin(now * 13), 0).multiplyScalar(0.008 * st.wind)); st.jump = q; return who;

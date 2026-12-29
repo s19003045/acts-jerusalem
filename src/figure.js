@@ -90,7 +90,7 @@ export class Figure {
     for (const s of 'LR') for (let i = 0; i < 4; i++) this.bones[s + i].scale.setScalar(i === this.grip[s] ? 1 : 0.0001);
     const f = this.now, q = Math.min(1, dt * 11); for (const n in f) f[n] += (this.face[n] - f[n]) * q; this.blink -= dt; if (this.blink < -0.13) this.blink = 1.6 + ((sin(t * 7.3 + this.phase * 9) + 1) * 2.1); const shut = this.blink < 0 ? 0.1 : 1, h = f.happy > 0.5, B = this.bones;
     B.eyes.scale.set(1, h ? 0.0001 : shut * (f.sleep > 0.5 ? 0.08 : 1), h ? 0.0001 : 1); B.happy.scale.setScalar(h ? 1 : 0.0001); const o = f.open; B.open.scale.set(0.72 + o * 0.36, Math.max(0.0001, o), o > 0.06 ? 1 : 0.0001); B.smile.scale.setScalar(o > 0.12 ? 0.0001 : Math.max(0.55, Math.abs(f.smile))); B.smile.rotation.z = f.smile < 0 ? Math.PI : 0;
-    const L = (this.lapNow ?? 0) + ((this.lap ?? 0) - (this.lapNow ?? 0)) * k; this.lapNow = L; B.extra.scale.setScalar(L > 0.02 ? L : 0.0001); const K = L > 0.02 ? Math.max(0.0001, 1 - L) : 1; B.kL.scale.setScalar(K); B.kR.scale.setScalar(K); B.jL.scale.setScalar(K); B.jR.scale.setScalar(K); // 盤腿坐下時，蓋住膝蓋的那片袍子
+    const L = (this.lapNow ?? 0) + ((this.lap ?? 0) - (this.lapNow ?? 0)) * k; this.lapNow = L; B.extra.scale.setScalar(L > 0.02 ? L : 0.0001); const K = L > 0.02 ? Math.max(0.0001, 1 - L) : 1; B.kL.scale.setScalar(K); B.kR.scale.setScalar(K); B.jL.scale.setScalar(K); B.jR.scale.setScalar(K); B.aL.scale.setScalar(K); B.aR.scale.setScalar(K); // 盤腿坐下時，蓋住膝蓋的那片袍子；腳也收進去，不然袍子下面會露出一塊鞋底
     for (const [n, s] of [['bL', 1], ['bR', -1]]) { B[n].position.y = BONES[n][2] + f.brow * 0.02; B[n].rotation.z = s * f.tilt * 0.35; }
   }
   // 手掌現在的世界座標

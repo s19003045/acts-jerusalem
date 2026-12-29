@@ -3,7 +3,7 @@
 //   一句分兩半，前半停在半路，後半回家（詩篇的平行句）；領唱唱一句，大家應一句（米示拿 Sotah 5:4 讀詩的方法）
 //   拍子跟著話走，所以有五拍、七拍；哀歌是三拍接兩拍，後半短一截（希伯來哀歌的格律）
 // 要換曲子改這裡，改完跑 npm run check。樂器的聲音在 instruments.js
-import { makeBand, midi, hz, LEAD, ALL, RANGE } from './instruments.js';
+import { makeBand, midi, hz, RANGE } from './instruments.js';
 export { hz };
 // 旋律：音名:拍數，r 是休止，| 分小節
 const mel = (s) => s.trim().split('|').map((b) => b.trim().split(/\s+/).map((x) => { const [n, d] = x.split(':'); return [n === 'r' ? null : midi(n), +d]; }));
@@ -23,8 +23,6 @@ const D2 = mel('D5:1.5 C5:.5 A4:1 C5:1|B4:1 A4:2 r:1|C5:1 B4:.5 A4:.5 G4:1 F4:1|
 // 晚上二：星星。大琴自己彈
 const E1 = mel('D3:1 A3:1 G3:.5 A3:.5 B3:1|A3:3 r:1|C4:1 B3:.5 A3:.5 G3:1 F3:1|G3:2 E3:1 r:1|F3:1 G3:.5 A3:.5 G3:1 E3:1|F3:1 E3:.5 D3:.5 E3:2|G3:.5 F3:.5 E3:1 F3:.5 E3:.5 C3:1|D3:3 r:1');
 const E2 = mel('A3:1 D4:1 C4:.5 D4:.5 E4:1|D4:3 r:1|C4:.5 D4:.5 C4:.5 B3:.5 A3:1 G3:1|A3:3 r:1|F3:1 A3:1 G3:.5 A3:.5 B3:1|A3:1 G3:1 F3:.5 E3:.5 r:1|G3:.5 F3:.5 E3:1 F3:.5 E3:.5 C3:1|D3:3 r:1');
-// 安息日：沒有樂器，領唱一句、大家應一句，沒有歌詞
-const F1 = mel('F4:.5 G4:.5 A4:1 A4:.5 A4:.5 A4:1 C5:.5 B4:.5 A4:1 G4:.5 A4:2 r:1|A4:1 A4:.5 A4:.5 G4:1 F4:.5 G4:.5 A4:1 G4:.5 F4:.5 E4:1 D4:2.5 r:1.5|D4:.5 F4:.5 G4:1 G4:.5 A4:.5 C5:1 B4:.5 C5:.5 A4:1 G4:.5 A4:2 r:1|A4:.5 B4:.5 A4:1 G4:.5 F4:.5 G4:1 A4:.5 G4:.5 F4:.5 E4:.5 F4:.5 E4:.5 D4:2.5 r:1.5|A4:1 C5:.5 D5:.5 D5:1 C5:.5 B4:.5 C5:1 A4:.5 G4:.5 A4:2 r:1|A4:1 A4:.5 A4:.5 G4:1 F4:.5 G4:.5 A4:1 G4:.5 F4:.5 E4:1 D4:2.5 r:1.5');
 // 哀歌：兩支笛，前半三拍、後半兩拍
 const G1 = mel('B4:1 C5:1 B4:.5 A4:.5 G4:1 A4:1 r:1|A4:1 B4:.5 A4:.5 G4:1 F4:1 E4:1 r:1|D5:1 C5:.5 B4:.5 C5:1 B4:.5 A4:.5 B4:1 r:1|A4:1 G4:1 A4:.5 G4:.5 F4:.5 G4:.5 E4:1 r:1');
 const G2 = mel('E4:1 G4:1 A4:.5 G4:.5 B4:1 A4:1 r:1|C5:1 B4:.5 A4:.5 B4:1 G4:1 A4:1 r:1|D5:1 D5:.5 C5:.5 B4:1 C5:.5 B4:.5 A4:1 r:1|G4:1 F4:.5 G4:.5 A4:1 F4:.5 G4:.5 E4:1 r:1');
@@ -42,10 +40,10 @@ export const SONGS = {
   lamp: [
     { name: '屋頂', u: 0.9, v: 1.25, low: 'D3 A3', at: [0, 2], parts: [{ m: D1, by: 'finger' }, { m: D2, by: 'single' }, { m: D1, by: 'finger' }] },
     { name: '星星', u: 0.86, v: 1.15, low: 'D3 A3', at: [], parts: [{ m: E1, by: 'nevel' }, { m: E2, by: 'nevel' }, { m: E1, by: 'nevel' }] }],
-  rest: [{ name: '安息日的詩', u: 0.66, quiet: [14, 26], parts: [{ m: F1, by: 'voices' }, { m: F1.slice(2), by: 'voices' }] }],
+  rest: [], // 安息日不奏樂器，只聽得到風、鳥和水
   mourn: [{ name: '哀歌', u: 1.06, quiet: [12, 22], hold: 'E4', parts: [{ m: G1, by: 'halil' }, { m: G2, by: 'halil', two: 1 }, { m: G1.slice(-2), by: 'single' }] }],
 };
-// 大家一起唱的歌（屋頂上的歌、七盞燈）：領唱唱前半句，大家應後半句
+// 大家一起唱的歌（屋頂上的歌、七盞燈）：畫面上一個人領、大家應，聲音由琴來彈
 export const HYMN = { u: 0.58, call: mel('D4:1 F4:1 G4:1|A4:2 A4:1|C5:1 B4:1 A4:1|G4:3').flat(), answer: mel('A4:1 G4:1 F4:1|E4:2 F4:1|E4:1 D4:1 C4:1|D4:3').flat() };
 export const HALF = HYMN.call.reduce((s, n) => s + n[1], 0) * HYMN.u;
 
@@ -60,14 +58,13 @@ export function makeMusic(c, out, noise) {
     if (P.cymbal && i % 4 === 0) band.hit('cymbal', t, 0.7);
     if (!P.m) return; const N = P.m[i];
     if (P.by === 'halil') band.blow(N, t, u, rnd(0.82, 0.95), { drone: P.two ? null : midi(S.hold) }); if (P.by === 'single') band.blow(N, t, u, S.beat ? 0.95 : 0.85, { single: true });
-    if (P.by === 'voices') band.sing(N, t, u, i % 2 ? 0.42 : 0.6, i % 2 ? ALL : LEAD, { vowels: 'uoum' });
     if (RANGE[P.by] && P.by !== 'halil' || P.echo) { let x = 0; for (const [m, d] of N) { const T = t + x * u + rnd(0, 0.012);
       if (m != null && P.echo) { if (S.at.includes(x)) band.pluck('kinnor', m, T, 0.4); } else if (m != null) { band.pluck(P.by, m, T, V * (x ? rnd(0.62, 0.8) : rnd(0.8, 0.92))); /* 音拖長了，就用低八度或空弦補一下，讓琴聲不斷 */ if (d * u > 1) { band.pluck(P.by, m - 12, T + 0.02, 0.32 * V); if (!tail) band.pluck(P.by, m, T + u * (S.n === 5 ? 3 : 2), 0.3 * V); } } x += d; } }
   }
   const next = () => { const L = SONGS[mood], k = (turn[mood] = (turn[mood] ?? -1) + 1) % L.length; return L[k]; };
   return {
     band, get mood() { return mood; },
-    set(m) { if (m === mood) return; mood = m; S = null; const t = c.currentTime; rest = t + 2.2; bus.gain.cancelScheduledValues(t); bus.gain.setTargetAtTime(0, t, 0.4); /* 一口氣唱到一半也要先安靜下來 */ band.hush(t + 2); bus.gain.setValueAtTime(1, t + 2.1); },
-    pump() { const t = c.currentTime; if (!S) { if (t < rest) return; S = next(); pi = bi = 0; at = t + 0.15; } if (at < t - 0.4) at = t + 0.1; while (at < t + 0.7) { const P = S.parts[pi]; bar(S, P, bi, at); at += long(S, P, bi); if (++bi >= count(P)) { bi = 0; if (++pi >= S.parts.length) { rest = at + rnd(...(S.quiet ?? [7, 16])); S = null; return; } } } },
+    set(m) { if (m === mood) return; mood = m; S = null; const t = c.currentTime; rest = t + 2.2; bus.gain.cancelScheduledValues(t); bus.gain.setTargetAtTime(0, t, 0.4); /* 一口氣吹到一半也要先安靜下來 */ band.hush(t + 2); bus.gain.setValueAtTime(1, t + 2.1); },
+    pump() { const t = c.currentTime; if (!S) { if (t < rest || !SONGS[mood].length) return; S = next(); pi = bi = 0; at = t + 0.15; } if (at < t - 0.4) at = t + 0.1; while (at < t + 0.7) { const P = S.parts[pi]; bar(S, P, bi, at); at += long(S, P, bi); if (++bi >= count(P)) { bi = 0; if (++pi >= S.parts.length) { rest = at + rnd(...(S.quiet ?? [7, 16])); S = null; return; } } } },
   };
 }

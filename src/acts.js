@@ -53,6 +53,9 @@ export const ARM = {
   heart(f, k, c) { f.fingers(k, 'open'); U(f, k, -0.03, 0.24 + sin(c.T * 2) * 0.004, 0.18, { flare: 1 }); },
   // 摀住嘴、摀住臉
   gasp(f, k, c) { f.fingers(k, 'open'); U(f, k, 0.05, 0.42 + sin(c.T * 3) * 0.004, 0.23, { flare: 1 }); f.aim(k, [k === 'L' ? -0.4 : 0.4, 1, 0]); },
+  // 摀住耳朵；按住頭巾，不讓風吹走
+  ears(f, k, c) { f.fingers(k, 'open'); U(f, k, 0.205, 0.475 + sin(c.T * 7) * 0.004, 0.07, { flare: 1.2 }); f.aim(k, [k === 'L' ? -0.5 : 0.5, 1, -0.1]); f.up -= 0.16; },
+  cap(f, k, c) { f.fingers(k, 'open'); U(f, k, 0.12, 0.66 + sin(c.T * 9) * 0.008, 0.08, { flare: 1.3 }); f.aim(k, [k === 'L' ? -0.6 : 0.6, 0.9, 0]); f.up -= 0.14; },
   weep(f, k, c) { f.fingers(k, 'open'); U(f, k, 0.055, 0.46 + sin(c.T * 5) * 0.006, 0.23, { flare: 1 }); f.aim(k, [k === 'L' ? -0.2 : 0.2, 1, -0.2]); f.up -= 0.2; },
   clap(f, k, c) { const q = abs(sin(c.T * 7.5)); f.fingers(k, 'open'); U(f, k, 0.02 + q * 0.06, 0.26, 0.27, { flare: 1.1 }); f.aim(k, [0, 0.8, 0.6]); },
   cheer(f, k, c) { f.fingers(k, 'open'); U(f, k, 0.24, 0.56 + sin(c.T * 8 + f.phase) * 0.03, 0.08); f.aim(k, [k === 'L' ? 0.3 : -0.3, 1, 0]); },
@@ -67,9 +70,9 @@ export const ARM = {
   grab(f, k, c) { const [x, y, z] = c.world(...(c.o.p ?? [0, 1, 0])); f.fingers(k, 'grip'); f.hand(k, x, y, z, { flare: 0.6 }); },
   give(f, k, c) { f.fingers(k, 'grip'); U(f, k, 0.09, 0.2 + sin(c.T * 1.6) * 0.008, 0.33, { flare: 0.8 }); },
   // 提著天平
-  balance(f, k, c) { f.fingers(k, 'grip'); U(f, k, 0.12, 0.42 + sin(c.T * 1.1 + f.phase) * 0.006, 0.31, { flare: 0.8 }); },
+  balance(f, k, c) { f.fingers(k, 'grip'); U(f, k, 0.3, 0.33 + sin(c.T * 1.1 + f.phase) * 0.006, 0.3, { flare: 0.9 }); },
   carry(f, k, c) { f.fingers(k, 'grip'); U(f, k, 0.12, 0.13 + abs(f.step ?? 0) * 0.006, 0.26, { flare: 1 }); },
-  hug(f, k) { U(f, k, 0.09, 0.26 + (k === 'L' ? 0.07 : 0), 0.32, { flare: 1.5 }); },
+  hug(f, k, c) { const q = Math.max(0, sin(c.T * 1.1 + f.phase)); /* 隔一會兒，再抱緊一點 */ U(f, k, 0.09 - q * 0.022, 0.26 + (k === 'L' ? 0.07 : 0) + q * 0.01, 0.32 - q * 0.035, { flare: 1.5 }); },
   // 扶著頭上的水罐
   head(f, k) { f.fingers(k, 'open'); U(f, k, 0.15, 0.7, 0.02, { flare: 1.3 }); f.aim(k, [k === 'L' ? -0.5 : 0.5, 1, 0]); },
   staff(f, k, c) { f.fingers(k, 'grip'); U(f, k, 0.24, 0.16 + abs(f.step ?? 0) * 0.02, 0.17, { flare: 1 }); },

@@ -42,7 +42,7 @@ export function buildOut(scene) {
 
   // ---- 撒馬利亞的城門口 ----
   site('samaria', (b, g) => {
-    b.line(0).use('slab'); strip(b, TRACKS.samaria.p, TRACKS.samaria.w, '#dccaa6', 0.05); b.use('toon').line(1); for (const h of HOUSES) if (h.zone === 'samaria') house(b, h);
+    b.line(0).use('slab'); b.use('toon').line(1); for (const h of HOUSES) if (h.zone === 'samaria') house(b, h);
     const Y = 23; for (const [x0, x1] of [[-49, -36.2], [-27.8, -15]]) { b.use('ashlar').box(x1 - x0, 3.4, 1.1, '#dccaa4', (x0 + x1) / 2, Y - 1, -480.4); b.use('toon').box(x1 - x0 + 0.1, 0.14, 1.26, '#e9dcc0', (x0 + x1) / 2, Y + 2.4, -480.4); }
     for (const x of [-35.2, -28.8]) { b.use('ashlar').box(2, 6, 2.4, '#e2d0aa', x, Y - 1, -480.4); crown(b, 2.2, 2.6, Y + 5, x, -480.4); } b.use('ashlar').box(4.6, 1.2, 1.7, '#e2d0aa', -32, Y + 3.3, -480.4); crown(b, 4.4, 1.9, Y + 4.5, -32, -480.4, '#e9dbbc'); b.use('toon'); b.box(4.5, 0.18, 0.4, WOOD2, -32, Y + 3.14, -479.6);
     for (const s of [-1, 1]) b.at(-32 + s * 2.12, Y, -480.9, s * 1.32, (b) => door(b, 0, 0, 0, 0, 1.9, 3, '#7a5236')); torch(b, -34.6, Y, -478.6, 1.9); torch(b, -29.4, Y, -478.6, 1.9);

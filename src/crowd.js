@@ -94,8 +94,15 @@ const MOVE = new Set(['walk', 'old', 'run', 'carry', 'jar']), UP = V(0, 1, 0), N
 
 // ---- 平常日子的街景：每天、每個時間，路上有多少人 ----
 const ADULT = ['man1', 'man2', 'man3', 'elder', 'woman1', 'woman2', 'traveler'];
+// 演故事的時候，走路的人不可以從主角前面穿過去：先算好每個人會走進「留空的地方、主角站的地方、鏡頭看著主角的那條線」的哪幾段，走到那裡就回頭
+// lanes：[看著的點, 鏡頭的位置]
+function keepOff(list, { clear, avoid, lanes }) {
+  const bad = (x, z, ref) => (clear && x > clear[0] && x < clear[1] && z > clear[2] && z < clear[3]) || avoid.some(([a, b]) => (x - a) ** 2 + (z - b) ** 2 < 1.7) || lanes.some(([T, C]) => { const dx = T[0] - C[0], dz = T[2] - C[2], L = Math.hypot(dx, dz) || 0.01, k = ((x - C[0]) * dx + (z - C[2]) * dz) / (L * L); if (k < -0.1 || k > 1.1 || Math.abs((x - C[0]) * dz - (z - C[2]) * dx) / L > 0.8 + Math.max(0, k) * L * 0.44) return false; const y = C[1] + (T[1] - C[1]) * k - groundAt(x, z, ref); return y < 2.3 && y > -1.4; });
+  const seen = new Map(), cuts = (a) => { const s = Math.round(a.side * 2) / 2, k = `${a.line.map((p) => p.join()).join(' ')}|${s}`; if (seen.has(k)) return seen.get(k); const out = []; let from = null; for (let d = 0; d <= a.L; d += 0.5) { const p = lineAt(a.line, d), x = p.x + Math.cos(p.yaw) * s, z = p.z - Math.sin(p.yaw) * s; if (bad(x, z, a.ref ?? 99)) { if (from !== null) out.push([from, d - 0.5]); from = null; } else from ??= d; } if (from !== null) out.push([from, a.L]); seen.set(k, out); return out; };
+  for (let i = list.length - 1; i >= 0; i--) { const a = list[i]; if (!a.line) continue; const lo = a.lo ?? 0, hi = a.hi ?? a.L, S = cuts(a).map(([p, q]) => [Math.max(p, lo), Math.min(q, hi)]).filter(([p, q]) => q - p > 3); if (!S.length) { list.splice(i, 1); continue; } const far = ([p, q]) => (a.d < p ? p - a.d : a.d > q ? a.d - q : 0), [p, q] = S.reduce((m, s) => (far(s) < far(m) ? s : m)); a.lo = p; a.hi = q; if (a.d < p || a.d > q) a.d = p + ((a.d * 7.3) % 1) * (q - p); }
+}
 // quiet：哪幾條街不要有人走；clear：[x0, x1, z0, z1] 這塊空出來給故事用；skip：哪幾攤的老闆由故事人物當；avoid：這些位置旁邊不要站人
-export function ambient(crowd, day, hour, { quiet = [], clear, skip = [], avoid = [], zones = [] } = {}) {
+export function ambient(crowd, day, hour, { quiet = [], clear, skip = [], avoid = [], zones = [], lanes, grid } = {}) {
   crowd.clear(); const R = rng(9000 + day * 31), pick = (a) => a[Math.floor(R() * a.length)], night = hour > 19.4 || hour < 5.2, early = hour < 7, sab = day % 7 === 6, big = [1.9, 1.5, 0.95, 1, 1.35, 1.1, 0.62][day % 7] * (day === 7 ? 0.7 : 1) * (night ? 0.16 : early ? 0.45 : hour > 17.6 ? 0.62 : 1);
   const walkers = (key, n, o = {}) => { if (quiet.includes(key)) return; const S = STREETS[key] ?? { p: key, w: o.w ?? 4 }, L = lineLen(S.p); for (let i = 0; i < Math.round(n * big); i++) { const type = pick(o.types ?? [...ADULT, 'boy', 'girl']), kid = type === 'boy' || type === 'girl', old = type === 'elder', woman = type.startsWith('woman'); crowd.add({ tag: 'walk', type, line: S.p, L, d: R() * L, dir: R() < 0.5 ? 1 : -1, side: (R() - 0.5) * (S.w - 1.2), v: kid ? 1.05 : old ? 0.55 : 0.72 + R() * 0.25, clip: sab ? (old ? 'old' : 'walk') : old ? 'old' : kid && R() < 0.5 ? 'run' : woman && R() < 0.3 ? 'jar' : R() < 0.24 ? 'carry' : 'walk', ref: o.ref }); } };
   walkers('main', 26); walkers('temple', 9); walkers('steps', 9); walkers('south', 6); walkers('upper', 6); walkers('ridge', 5); walkers('east', 7); walkers('low', 7); walkers('north', 5);
@@ -117,7 +124,7 @@ export function ambient(crowd, day, hour, { quiet = [], clear, skip = [], avoid 
   for (let i = crowd.list.length - 1; i >= 0; i--) { const a = crowd.list[i]; if (a.line) continue; const c = a.ring ? [a.ring[0], a.ring[1]] : [a.x, a.z]; if ((clear && c[0] > clear[0] && c[0] < clear[1] && c[1] > clear[2] && c[1] < clear[3]) || avoid.some(([x, z]) => Math.hypot(x - c[0], z - c[1]) < (a.ring ? 5.5 : 0.8))) crowd.list.splice(i, 1); }
   // 再加上多出來的人
   const taken = crowd.list.filter((a) => !a.line && !a.ring).map((a) => [a.x, a.z]); if (crowd.list.some((a) => a.ring)) zones = [...zones, [21, 52, 21, 52, 3.3]]; /* 孩子繞圈跑的地方 */
-  for (const a of busy(day, hour, { quiet, clear, skip, zones, taken })) crowd.add(a); crowd.settle();
+  for (const a of busy(day, hour, { quiet, clear, skip, zones, taken })) crowd.add(a); if (lanes) keepOff(crowd.list, { clear, avoid, lanes }); /* 跳格子的那幾格，不要有人站，也不要有人走過去 */ if (grid) { for (let i = crowd.list.length - 1; i >= 0; i--) { const a = crowd.list[i]; if (!a.line && !a.fixed && grid.some(([x, z]) => Math.hypot(a.x - x, a.z - z) < 1.5)) crowd.list.splice(i, 1); } keepOff(crowd.list, { avoid: grid, lanes: [] }); } crowd.settle();
   return crowd;
 }
 export { PLACES, dark, lerp };

@@ -3,14 +3,14 @@ import * as THREE from 'three';
 import { B, V, Q, TAU, clamp, lerp, ease, seed, rnd, pick, mixc, MAT } from './kit.js';
 import { FLATS, MOUNT, PADS, PIT, POND, SITES, STREETS, TRACKS, HOUSES, WALLS, land, lineAt, lineLen, kidron, smooth, toLine, blocked, around } from './plan.js';
 
-const C = (c) => new THREE.Color(c), DUST = C('#d9c6a2'), PATH = C('#e4d5b8'), DRY = C('#cdb98a'), GRASS = C('#96a468'), DEEP = C('#718a5c'), ROCK = C('#cdbca0'), FAR = C('#a5a586');
+const C = (c) => new THREE.Color(c), DUST = C('#d9c6a2'), CLAY = C('#b9a896'), PATH = C('#e4d5b8'), DRY = C('#cdb98a'), GRASS = C('#96a468'), DEEP = C('#718a5c'), ROCK = C('#cdbca0'), FAR = C('#a5a586');
 const col = new THREE.Color();
 function tone(x, z, y, slope) {
   const kx = kidron(z), city = x > -122 && x < 114 && z > -160 && z < 132; col.copy(city ? DUST : DRY); const n = Math.sin(x * 0.11 + Math.sin(z * 0.07) * 2) * Math.cos(z * 0.13 - x * 0.03);
   if (!city) { col.lerp(GRASS, clamp(0.34 + n * 0.5)); col.lerp(DEEP, 0.75 * Math.exp(-(((x - kx) / 12) ** 2)) * smooth(-150, -60, z)); col.lerp(FAR, smooth(180, 420, Math.hypot(x, z))); } else col.lerp(GRASS, clamp(n * 0.5 - 0.18));
   if (x < -250 && z > -30 && z < 130) col.lerp(DUST, 0.72 * smooth(-250, -290, x) * smooth(-30, 6, z) * smooth(130, 92, z)); // 往迦薩的路上是曠野，草很少
   if (x < -330) col.lerp(DEEP, 0.7 * smooth(9, 5, Math.hypot(x - POND.x, z - POND.z)));
-  if (z < -400) { const w = Math.sin(x * 0.31) * Math.cos(z * 0.27) * 2.4 + Math.sin(x * 0.11 + z * 0.17) * 2; col.lerp(DRY, 0.45 * smooth(60, 30, Math.hypot(x + 32, z + 466))); col.lerp(DUST, 0.92 * smooth(26, 13, Math.hypot((x + 32) / 1.15, z + 469) + w)); } // 撒馬利亞城門口的空地，走的人多，草長不起來
+  if (z < -400) { const w = Math.sin(x * 0.31) * Math.cos(z * 0.27) * 2.4 + Math.sin(x * 0.11 + z * 0.17) * 2; col.lerp(DRY, 0.45 * smooth(60, 30, Math.hypot(x + 32, z + 466))); col.lerp(CLAY, 0.92 * smooth(26, 13, Math.hypot((x + 32) / 1.15, z + 469) + w)); } // 撒馬利亞城門口的空地，走的人多，草長不起來
   col.lerp(ROCK, clamp(slope * 1.1 - 0.45) * 0.8); let d = 99; for (const s of Math.abs(x) > 200 || z < -300 ? Object.values(TRACKS) : Object.values(STREETS)) d = Math.min(d, toLine(s.p, x, z) - s.w / 2); col.lerp(PATH, smooth(5, 0, d) * 0.8); return col;
 }
 function grid(xs, zs, f, skip) {
@@ -29,7 +29,20 @@ export function strip(b, p, w, color, up = 0.05) {
   const P = [], I = []; rows.forEach((r) => r.forEach((q) => P.push(...q))); for (let i = 0; i < n; i++) for (let k = 0; k < 4; k++) { const a = i * 5 + k, d = a + 5; I.push(a, d, a + 1, a + 1, d, d + 1); }
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setIndex(I); g.computeVertexNormals(); b.add(g, color);
 }
-function pad(b, x0, x1, z0, z1, y, c) { b.quad([x0, y, z1], [x1, y, z1], [x1, y, z0], [x0, y, z0], c); }
+// 畫出來的地面是兩公尺一格的三角形，和算出來的坡差一點點。石板要跟畫出來的比，才知道哪裡會被蓋過去
+const CELL = 2, drawn = (x, z) => { const i = Math.floor(x / CELL) * CELL, j = Math.floor(z / CELL) * CELL, u = (x - i) / CELL, v = (z - j) / CELL, a = land(i, j), b = land(i + CELL, j), c = land(i, j + CELL), d = land(i + CELL, j + CELL); return u + v < 1 ? a + (b - a) * u + (c - a) * v : d + (c - d) * (1 - u) + (b - d) * (1 - v); };
+function paving() {
+  const P = [], K = [], D = [], I = [], k = new THREE.Color(), put = (x, y, z, c, side, g = side < 9 ? Math.min(y - drawn(x, z), side) : 9) => { k.set(c); P.push(x, y, z); K.push(k.r, k.g, k.b); tone(x, z, y, 0); D.push(col.r, col.g, col.b, g); };
+  const sheet = (nu, nv, f) => { const o = P.length / 3; for (let i = 0; i <= nu; i++) for (let j = 0; j <= nv; j++) f(i / nu, j / nv); for (let i = 0; i < nu; i++) for (let j = 0; j < nv; j++) { const a = o + i * (nv + 1) + j, d = a + nv + 1; I.push(a, a + 1, d, a + 1, d + 1, d); } };
+  return {
+    road(p, w, c) { const L = lineLen(p), n = Math.ceil(L / 1), m = Math.ceil(w / 0.7); sheet(n, m, (u, v) => { const d = u * L, a = lineAt(p, Math.max(0, d - 1.6)), q = lineAt(p, d), e = lineAt(p, Math.min(L, d + 1.6)), yaw = Math.atan2(e.x - a.x, e.z - a.z), s = (v - 0.5) * w /* 正反面要朝上 */, x = q.x - Math.cos(yaw) * s, z = q.z + Math.sin(yaw) * s, side = w / 2 - Math.abs(s); put(x, drawn(x, z) + 0.02 + 0.05 * clamp(side / 0.5), z, c, 0, side * 0.2); }); },
+    // 牆腳下掃得乾淨的石板路，順著坡走；靠牆那一邊（x1）不蓋沙
+    foot(x0, x1, z0, z1, c) { sheet(Math.ceil((x1 - x0) / 0.7), Math.ceil(z1 - z0), (u, v) => { const x = lerp(x0, x1, u), z = lerp(z0, z1, v), e = Math.min(x - x0, z - z0, z1 - z); put(x, drawn(x, z) + 0.02 + 0.06 * clamp(e / 0.5), z, c, 0, e * 0.24); }); },
+    // open：四周沒有牆，邊緣要蓋上沙子；院子和監牢裡天天有人掃，不蓋
+    yard(x0, x1, z0, z1, y, c, open) { const n = Math.ceil(x1 - x0), m = Math.ceil(z1 - z0); sheet(n, m, (u, v) => { const x = lerp(x0, x1, u), z = lerp(z0, z1, v), e = Math.min(x - x0, x1 - x, z - z0, z1 - z); put(x, open && e < 0.01 ? Math.min(y, drawn(x, z) - 0.04) : y, z, c, open ? e * 0.2 : 9); }); }, // 最外面一圈往下彎，接到旁邊的地，才不會露出一條黑邊
+    mesh() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); g.setAttribute('dust', new THREE.Float32BufferAttribute(D, 4)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, MAT.pave); m.receiveShadow = true; return m; },
+  };
+}
 
 // ---- 樹 ----
 const OLIVE = ['#7d8a56', '#8b9762', '#6d7b4a', '#98a26c', '#74845a'], FIG = ['#5d8040', '#6d9148', '#4f7238', '#7da052'], CYP = ['#3f5a34', '#4a6639', '#36502e'];
@@ -54,9 +67,11 @@ export function buildLand(scene) {
   const FINE = [[-144, 176, -176, 160], ...Object.values(SITES).map((s) => s.fine)], near = grid(range(-144, 176, 2, cuts), range(-176, 160, 2, cz), stitch(FINE[0])); near.castShadow = true; root.add(near);
   const each = (c, r) => Array.from({ length: r * 2 + 1 }, (_, i) => c - r + i); for (const [k, { fine: f }] of Object.entries(SITES)) { const wet = k === 'road', g = grid(range(f[0], f[1], 2, wet ? each(POND.x, 6) : []), range(f[2], f[3], 2, wet ? each(POND.z, 6) : []), stitch(f)); g.castShadow = true; root.add(g); }
   root.add(grid(range(-640, 640, BIG), range(-640, 640, BIG), land, (x, z) => FINE.some(([a, b, c, d]) => x > a && x < b && z > c && z < d)));
-  const b = B().line(0).use('slab'); for (const [k, s] of Object.entries(STREETS)) strip(b, s.p, s.w, k === 'main' || k === 'temple' ? '#dccaa8' : '#d3c09c', 0.05);
-['#dac8a5', '#d8c5a1', '#d9c7a4', '#dccaa8', '#ddd0b6', '#c9b693', '#dccdb0', '#d8c6a4'].forEach((c, i) => pad(b, ...PADS[i], c)); // 位置在 plan.js 的 PADS，走路的高度也看它
-  root.add(b.build({ cast: false }));
+  const S = paving(); for (const [k, s] of Object.entries(STREETS)) S.road(s.p, s.w + 0.6, k === 'main' || k === 'temple' ? '#dccaa8' : '#d3c09c');
+  S.road(TRACKS.samaria.p, TRACKS.samaria.w + 0.6, '#c9b795'); // 撒馬利亞的路，邊上一樣蓋著沙
+  S.foot(35.6, 39.6, -92, -30, '#b5a892'); // 聖殿山西牆腳下的石板路：比牆暗、比牆灰，才看得出哪裡是地、哪裡是牆
+['#dac8a5', '#d8c5a1', '#d9c7a4', '#dccaa8', '#ddd0b6', '#c9b693', '#dccdb0', '#d8c6a4'].forEach((c, i) => S.yard(...PADS[i], c, i < 2 || i > 5)); // 位置在 plan.js 的 PADS，走路的高度也看它
+  root.add(S.mesh());
   // 路邊的小石頭和草叢
   const spots = [], tufts = []; for (let i = 0; i < 5200 && spots.length < 420; i++) { const x = rnd(-170, 210), z = rnd(-200, 175), out = x < -126 || x > 119 || z > 138 || z < -165; if (!out && rnd() > 0.12) continue; if (around(x, z).length && !out) continue; (rnd() < 0.5 ? spots : tufts).push([x, land(x, z) - 0.05, z, rnd(0.4, 1.5), rnd(TAU), rnd(0.85, 1.08)]); }
   root.add(plant(root, (b) => b.ball(0.5, '#d6c6a8', 0, 0.12, 0, { seg: 7, scale: [1, 0.6, 0.8] }).ball(0.25, '#cab998', 0.5, 0.05, 0.2, { seg: 6 }), spots, false, 110)); root.add(plant(root, (b) => { b.use('leaf'); for (let i = 0; i < 7; i++) b.add(new THREE.ConeGeometry(0.05, rnd(0.4, 0.7), 4), pick(['#c9b060', '#b8a552', '#9aa24f']), rnd(-0.2, 0.2), 0.25, rnd(-0.2, 0.2), { rx: rnd(-0.4, 0.4), rz: rnd(-0.4, 0.4) }); }, tufts, false, 80));
